@@ -1,0 +1,173 @@
+package com.portlink.backend.controller;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.portlink.backend.dto.LoginRequest;
+import com.portlink.backend.dto.RegisterRequest;
+import com.portlink.backend.model.Admin;
+import com.portlink.backend.model.Driver;
+import com.portlink.backend.model.User;
+import com.portlink.backend.model.UserRole;
+import com.portlink.backend.repository.AdminRepository;
+import com.portlink.backend.repository.DriverRepository;
+import com.portlink.backend.repository.UserRepository;
+import com.portlink.backend.security.JwtTokenProvider;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+    
+    private final AuthenticationManager authenticationManager;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final UserRepository userRepository;
+    private final DriverRepository driverRepository;
+    private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
+    
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+        authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(
+                loginRequest.getUsername(),
+                loginRequest.getPassword()
+            )
+        );
+
+        Map<String, Object> response = buildLoginResponse(loginRequest.getUsername());
+        UserRole actualRole = parseRole(String.valueOf(response.get("role")));
+        UserRole selectedRole = parseRole(loginRequest.getRole());
+        if (selectedRole != null && actualRole != selectedRole) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Selected role does not match this account"
+            ));
+        }
+        
+        return ResponseEntity.ok(Map.of(
+            "success", true,
+            "data", response
+        ));
+    }
+    
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@RequestBody RegisterRequest registerRequest) {
+        UserRole requestedRole = registerRequest.getRole() == null ? UserRole.CUSTOMER : registerRequest.getRole();
+        if (requestedRole != UserRole.CUSTOMER) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Only CUSTOMER registration is allowed from frontend"
+            ));
+        }
+
+        if (usernameExistsAnywhere(registerRequest.getUsername())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Username already exists"
+            ));
+        }
+        
+        User user = new User();
+        user.setUserId("USR-" + UUID.randomUUID().toString().substring(0, 8));
+        user.setUsername(registerRequest.getUsername());
+        user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
+        user.setEmail(registerRequest.getEmail());
+        user.setPhoneNumber(registerRequest.getPhoneNumber());
+        user.setFullName(registerRequest.getFullName());
+        user.setRole(requestedRole);
+        user.setActive(true);
+        user.setCreatedAt(LocalDateTime.now());
+        user.setUpdatedAt(LocalDateTime.now());
+        
+        userRepository.save(user);
+        
+        return ResponseEntity.ok(Map.of(
+            "success", true,
+            "message", "User registered successfully"
+        ));
+    }
+
+    private boolean usernameExistsAnywhere(String username) {
+        return userRepository.existsByUsername(username)
+                || driverRepository.existsByUsername(username)
+                || adminRepository.existsByUsername(username);
+    }
+
+    private Map<String, Object> buildLoginResponse(String username) {
+        User customer = userRepository.findByUsername(username).orElse(null);
+        if (customer != null && customer.getRole() == UserRole.CUSTOMER) {
+            String token = jwtTokenProvider.generateToken(
+                    customer.getUsername(),
+                    UserRole.CUSTOMER.toString(),
+                    customer.getUserId()
+            );
+            Map<String, Object> response = new HashMap<>();
+            response.put("token", token);
+            response.put("userId", customer.getUserId());
+            response.put("username", customer.getUsername());
+            response.put("role", UserRole.CUSTOMER);
+            response.put("fullName", customer.getFullName());
+            return response;
+        }
+
+        Driver driver = driverRepository.findByUsername(username).orElse(null);
+        if (driver != null) {
+            String token = jwtTokenProvider.generateToken(
+                    driver.getUsername(),
+                    UserRole.DRIVER.toString(),
+                    driver.getDriverId()
+            );
+            Map<String, Object> response = new HashMap<>();
+            response.put("token", token);
+            response.put("userId", driver.getDriverId());
+            response.put("username", driver.getUsername());
+            response.put("role", UserRole.DRIVER);
+            response.put("fullName", driver.getName());
+            return response;
+        }
+
+        Admin admin = adminRepository.findByUsername(username).orElse(null);
+        if (admin != null) {
+            String token = jwtTokenProvider.generateToken(
+                    admin.getUsername(),
+                    UserRole.ADMIN.toString(),
+                    admin.getUserId()
+            );
+            Map<String, Object> response = new HashMap<>();
+            response.put("token", token);
+            response.put("userId", admin.getUserId());
+            response.put("username", admin.getUsername());
+            response.put("role", UserRole.ADMIN);
+            response.put("fullName", admin.getFullName());
+            return response;
+        }
+
+        throw new UsernameNotFoundException("User not found");
+    }
+
+    private UserRole parseRole(String role) {
+        if (role == null || role.isBlank()) {
+            return null;
+        }
+        try {
+            return UserRole.valueOf(role.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+}

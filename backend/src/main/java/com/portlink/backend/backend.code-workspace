@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "../../../../../.."
+		}
+	],
+	"settings": {
+		"java.debug.settings.onBuildFailureProceed": true,
+		"java.debug.settings.exceptionBreakpoint.allowClasses": [
+			""
+		]
+	}
+}

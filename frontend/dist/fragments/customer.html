@@ -1,0 +1,295 @@
+<div class="dashboard">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-ship"></i>
+                <h3>PortLink Customer</h3>
+                <p id="customerName">Loading...</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="?section=dashboard" data-section="dashboard" class="active" onclick="return navigateToSection('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="?section=book" data-section="book" onclick="return navigateToSection('book')"><i class="fas fa-plus-circle"></i> Book Shipment</a></li>
+                <li><a href="?section=payments" data-section="payments" onclick="return navigateToSection('payments')"><i class="fas fa-credit-card"></i> Make Payment</a></li>
+                <li><a href="?section=track" data-section="track" onclick="return navigateToSection('track')"><i class="fas fa-map-marker-alt"></i> Track Shipment</a></li>
+                <li><a href="?section=history" data-section="history" onclick="return navigateToSection('history')"><i class="fas fa-history"></i> Shipment History</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div class="header-title">
+                    <h1>Customer Dashboard</h1>
+                    <p>Welcome back, <span id="welcomeCustomer">Customer</span></p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar" id="customerAvatar">C</div>
+                    <button onclick="logout()" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="dashboard-section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-box"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalShipments">0</h3>
+                            <p>Total Shipments</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        <div class="stat-info">
+                            <h3 id="activeShipments">0</h3>
+                            <p>In Transit</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="deliveredShipments">0</h3>
+                            <p>Delivered</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-credit-card"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalSpent">KES 0</h3>
+                            <p>Total Spent</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-section">
+                    <h2>Recent Shipments</h2>
+                    <div class="table-responsive">
+                        <table id="recentShipments">
+                            <thead>
+                                <tr>
+                                    <th>Shipment ID</th>
+                                    <th>Container</th>
+                                    <th>Origin</th>
+                                    <th>Destination</th>
+                                    <th>Payment</th>
+                                    <th>Shipment Stage</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentShipmentsBody">
+                                <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Book Shipment Section -->
+            <div id="book-section" class="dashboard-section">
+                <h2>Book New Shipment</h2>
+                <div class="booking-form">
+                    <form id="bookingForm" onsubmit="bookShipment(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Container Number</label>
+                                <input type="text" id="containerNumber" placeholder="e.g., CONT-12345" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Shipper Name</label>
+                                <input type="text" id="shipper" placeholder="Company or individual name" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Origin Port</label>
+                                <select id="originPort" required>
+                                    <option value="">Select origin port</option>
+                                    <option value="Mombasa">Mombasa</option>
+                                    <option value="Lamu">Lamu</option>
+                                    <option value="Kilindini">Kilindini</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Destination Port</label>
+                                <select id="destinationPort" required>
+                                    <option value="">Select destination port</option>
+                                    <option value="Nairobi ICD">Nairobi ICD</option>
+                                    <option value="Kisumu">Kisumu</option>
+                                    <option value="Eldoret">Eldoret</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Distance (km)</label>
+                                <input type="number" id="distance" placeholder="Estimated distance" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Estimated Cost</label>
+                                <input type="text" id="estimatedCost" readonly placeholder="Will be calculated">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Special Instructions (Optional)</label>
+                            <textarea id="instructions" rows="3" placeholder="Any special handling instructions..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-block">Book Shipment</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Payments Section -->
+            <div id="payments-section" class="dashboard-section">
+                <h2>Make Payment</h2>
+                <div class="payments-container">
+                    <div class="pending-payments">
+                        <h3>Complete Shipment Payment</h3>
+                        <form id="paymentForm" onsubmit="processMpesaPayment(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Shipment ID</label>
+                                    <input type="text" id="paymentShipmentId" placeholder="e.g., SHP-12345678" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Container No</label>
+                                    <input type="text" id="paymentContainerNo" placeholder="e.g., CONT-12345" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Amount (KES)</label>
+                                    <input type="number" id="paymentAmount" min="0" step="0.01" readonly required>
+                                    <small>Amount is fetched from your booked shipment.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>M-Pesa Phone Number</label>
+                                    <div class="phone-input">
+                                        <span class="prefix">+254</span>
+                                        <input type="tel" id="phoneNumber" placeholder="712345678" required>
+                                    </div>
+                                    <small>Enter phone number without the leading 0 or +254</small>
+                                </div>
+                            </div>
+
+                            <div class="payment-details">
+                                <p><strong>Status:</strong> <span id="paymentStatusBadge" class="status-badge warning">PENDING</span></p>
+                                <p id="paymentStatusDetail">Payment is pending.</p>
+                            </div>
+
+                            <div class="form-row">
+                                <button type="button" class="btn btn-outline" onclick="fetchAmountForPayment()">
+                                    Fetch Amount
+                                </button>
+                                <button type="button" class="btn btn-outline" onclick="checkPaymentStatus(document.getElementById('paymentShipmentId').value)">
+                                    Check Status
+                                </button>
+                            </div>
+
+                            <button type="submit" class="btn btn-success btn-block">
+                                <i class="fas fa-mobile-alt"></i> Complete Payment
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="pending-payments" style="margin-top: 20px;">
+                        <h3>Payment Status By Shipment</h3>
+                        <div class="table-responsive">
+                            <table id="paymentStatusTable">
+                                <thead>
+                                    <tr>
+                                        <th>Shipment ID</th>
+                                        <th>Container</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="paymentStatusBody">
+                                    <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Track Shipment Section -->
+            <div id="track-section" class="dashboard-section">
+                <h2>Track Shipment</h2>
+                <div class="track-container">
+                    <div class="track-search">
+                        <input type="text" id="trackShipmentId" placeholder="Enter Shipment ID">
+                        <button onclick="trackShipment()" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Track
+                        </button>
+                    </div>
+                    
+                    <div id="trackingResult" style="display: none;">
+                        <div class="shipment-status-card">
+                            <h3>Shipment Status</h3>
+                            <div class="status-info">
+                                <p><strong>Shipment ID:</strong> <span id="trackShipmentIdDisplay"></span></p>
+                                <p><strong>Container:</strong> <span id="trackContainer"></span></p>
+                                <p><strong>Status:</strong> <span id="trackStatus" class="status-badge"></span></p>
+                                <p><strong>Origin:</strong> <span id="trackOrigin"></span> → <strong>Destination:</strong> <span id="trackDestination"></span></p>
+                                <p><strong>Estimated Arrival (Driver updates only):</strong> <span id="trackETA" contenteditable="false"></span></p>
+                            </div>
+                            
+                            <div class="progress-tracker">
+                                <div class="progress-step completed">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>Booked</span>
+                                </div>
+                                <div class="progress-step" id="progressAssigned">
+                                    <i class="fas fa-truck"></i>
+                                    <span>Assigned</span>
+                                </div>
+                                <div class="progress-step" id="progressTransit">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span>In Transit</span>
+                                </div>
+                                <div class="progress-step" id="progressDelivered">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>Delivered</span>
+                                </div>
+                            </div>
+                            
+                            <div id="map" style="height: 300px; margin-top: 20px;"></div>
+                            
+                            <div class="location-info" id="locationInfo"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shipment History Section -->
+            <div id="history-section" class="dashboard-section">
+                <h2>Shipment History</h2>
+                <div class="table-responsive">
+                    <table id="shipmentHistory">
+                        <thead>
+                            <tr>
+                                <th>Shipment ID</th>
+                                <th>Container</th>
+                                <th>Origin → Destination</th>
+                                <th>Booked Date</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody">
+                            <tr><td colspan="7" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast" class="toast"></div>

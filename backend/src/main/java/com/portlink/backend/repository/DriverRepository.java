@@ -1,0 +1,17 @@
+package com.portlink.backend.repository;
+
+import com.portlink.backend.model.Driver;
+import com.portlink.backend.model.DriverStatus;
+import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface DriverRepository extends MongoRepository<Driver, String> {
+    Optional<Driver> findByDriverId(String driverId);
+    Optional<Driver> findByUsername(String username);
+    boolean existsByUsername(String username);
+    Optional<Driver> findByPhoneNumber(String phoneNumber);
+    List<Driver> findByStatus(DriverStatus status);
+}

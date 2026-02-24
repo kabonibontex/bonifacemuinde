@@ -1,0 +1,61 @@
+package com.portlink.backend.model;
+
+import lombok.Data;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Data
+@Document(collection = "failed_email_notifications")
+public class FailedEmailNotification {
+    @Id
+    private String id;
+
+    @Indexed(unique = true)
+    private String notificationId;
+
+    private String channel;
+    private String toEmail;
+    private String subject;
+    private String body;
+    private String replyToEmail;
+    private String shipmentId;
+    private String driverId;
+    private String customerId;
+    private EmailNotificationStatus status;
+    private String lastError;
+    private int retryCount;
+    private LocalDateTime createdAt;
+    private LocalDateTime lastTriedAt;
+    private LocalDateTime sentAt;
+
+    public static FailedEmailNotification create(String channel,
+                                                 String toEmail,
+                                                 String subject,
+                                                 String body,
+                                                 String replyToEmail,
+                                                 String shipmentId,
+                                                 String driverId,
+                                                 String customerId,
+                                                 String lastError) {
+        FailedEmailNotification item = new FailedEmailNotification();
+        item.setNotificationId("EML-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        item.setChannel(channel);
+        item.setToEmail(toEmail);
+        item.setSubject(subject);
+        item.setBody(body);
+        item.setReplyToEmail(replyToEmail);
+        item.setShipmentId(shipmentId);
+        item.setDriverId(driverId);
+        item.setCustomerId(customerId);
+        item.setStatus(EmailNotificationStatus.PENDING);
+        item.setLastError(lastError);
+        item.setRetryCount(0);
+        item.setCreatedAt(LocalDateTime.now());
+        return item;
+    }
+}
+

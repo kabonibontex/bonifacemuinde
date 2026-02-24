@@ -1,0 +1,441 @@
+<div class="dashboard">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-ship"></i>
+                <h3>PortLink Admin</h3>
+                <p id="adminName">Loading...</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="?section=dashboard" data-section="dashboard" class="active" onclick="return navigateToAdminSection('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="?section=drivers" data-section="drivers" onclick="return navigateToAdminSection('drivers')"><i class="fas fa-users"></i> Manage Drivers</a></li>
+                <li><a href="?section=customers" data-section="customers" onclick="return navigateToAdminSection('customers')"><i class="fas fa-user-friends"></i> Manage Customers</a></li>
+                <li><a href="?section=trucks" data-section="trucks" onclick="return navigateToAdminSection('trucks')"><i class="fas fa-truck"></i> Manage Trucks</a></li>
+                <li><a href="?section=assignments" data-section="assignments" onclick="return navigateToAdminSection('assignments')"><i class="fas fa-tasks"></i> Assign Driver</a></li>
+                <li><a href="?section=payments" data-section="payments" onclick="return navigateToAdminSection('payments')"><i class="fas fa-credit-card"></i> Confirm Payments</a></li>
+                <li><a href="?section=codes" data-section="codes" onclick="return navigateToAdminSection('codes')"><i class="fas fa-lock"></i> Generate Unlock Codes</a></li>
+                <li><a href="?section=contact-messages" data-section="contact-messages" onclick="return navigateToAdminSection('contact-messages')"><i class="fas fa-envelope-open-text"></i> Contact Messages</a></li>
+                <li><a href="?section=reports" data-section="reports" onclick="return navigateToAdminSection('reports')"><i class="fas fa-chart-bar"></i> Reports</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div class="header-title">
+                    <h1>Admin Dashboard</h1>
+                    <p>Welcome back, <span id="welcomeAdmin">Admin</span></p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar" id="adminAvatar">A</div>
+                    <button onclick="logout()" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="dashboard-section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-box"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalShipments">0</h3>
+                            <p>Total Shipments</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-users"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalDrivers">0</h3>
+                            <p>Active Drivers</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-truck"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalTrucks">0</h3>
+                            <p>Available Trucks</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-credit-card"></i></div>
+                        <div class="stat-info">
+                            <h3 id="pendingPayments">0</h3>
+                            <p>Pending Payments</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-section">
+                    <h2>Recent Shipments</h2>
+                    <div class="table-responsive">
+                        <table id="recentShipments">
+                            <thead>
+                                <tr>
+                                    <th>Shipment ID</th>
+                                    <th>Container</th>
+                                    <th>Origin</th>
+                                    <th>Destination</th>
+                                    <th>Status</th>
+                                    <th>Payment</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentShipmentsBody">
+                                <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drivers Section -->
+            <div id="drivers-section" class="dashboard-section">
+                <div class="section-header">
+                    <h2>Manage Drivers</h2>
+                    <button class="btn btn-primary" onclick="return navigateToAdminSection('add-driver')">
+                        <i class="fas fa-plus"></i> Add Driver
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table id="driversTable">
+                        <thead>
+                            <tr>
+                                <th>Driver ID</th>
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Phone</th>
+                                <th>License</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driversBody">
+                            <tr><td colspan="7" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="recent-section">
+                    <h3>Driver Payment</h3>
+                    <div class="table-responsive">
+                        <table id="driverPaymentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Driver ID</th>
+                                    <th>Name</th>
+                                    <th>Phone No</th>
+                                    <th>License No</th>
+                                    <th>Monthly Pay</th>
+                                    <th>Allowance</th>
+                                    <th>Total Pay</th>
+                                </tr>
+                            </thead>
+                            <tbody id="driverPaymentsBody">
+                                <tr><td colspan="7" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Driver Section -->
+            <div id="add-driver-section" class="dashboard-section">
+                <h2>Add New Driver</h2>
+                <div class="assignment-form">
+                    <form id="addDriverForm" onsubmit="addDriver(event)">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="driverUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="driverName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="driverPhone" placeholder="2547XXXXXXXX" required>
+                        </div>
+                        <div class="form-group">
+                            <label>License Number</label>
+                            <input type="text" id="driverLicense" required>
+                            <small>Driver will use this license number as password.</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="driverEmail" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Driver</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Customers Section -->
+            <div id="customers-section" class="dashboard-section">
+                <div class="section-header">
+                    <h2>Manage Customers</h2>
+                </div>
+                <div class="table-responsive">
+                    <table id="customersTable">
+                        <thead>
+                            <tr>
+                                <th>Customer ID</th>
+                                <th>Full Name</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersBody">
+                            <tr><td colspan="7" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Edit Customer Section -->
+            <div id="edit-customer-section" class="dashboard-section">
+                <h2>Edit Customer</h2>
+                <div class="assignment-form">
+                    <form id="editCustomerForm" onsubmit="updateCustomer(event)">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="customerUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="customerFullName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="customerEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="customerPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="customerActive" required>
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Customer</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Trucks Section -->
+            <div id="trucks-section" class="dashboard-section">
+                <div class="section-header">
+                    <h2>Manage Trucks</h2>
+                    <button class="btn btn-primary" onclick="showAddTruckModal()">
+                        <i class="fas fa-plus"></i> Add Truck
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table id="trucksTable">
+                        <thead>
+                            <tr>
+                                <th>Truck ID</th>
+                                <th>Plate Number</th>
+                                <th>Capacity</th>
+                                <th>Owner</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trucksBody">
+                            <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Assignments Section -->
+            <div id="assignments-section" class="dashboard-section">
+                <h2>Assign Driver to Shipment</h2>
+                <div class="assignment-form">
+                    <form id="assignmentForm" onsubmit="assignDriver(event)">
+                        <div class="form-group">
+                            <label>Select Shipment</label>
+                            <select id="shipmentSelect" required>
+                                <option value="">Choose shipment...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Select Driver</label>
+                            <select id="driverSelect" required>
+                                <option value="">Choose driver...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Select Truck</label>
+                            <select id="truckSelect" required>
+                                <option value="">Choose truck...</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Assign Driver</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Payments Section -->
+            <div id="payments-section" class="dashboard-section">
+                <h2>Confirm Shipment Payments</h2>
+                <div class="table-responsive">
+                    <table id="paymentsTable">
+                        <thead>
+                            <tr>
+                                <th>Shipment ID</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Payment Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsBody">
+                            <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Unlock Codes Section -->
+            <div id="codes-section" class="dashboard-section">
+                <h2>Generate Unlock Codes</h2>
+                <div class="code-generator">
+                    <form id="codeForm" onsubmit="generateUnlockCode(event)">
+                        <div class="form-group">
+                            <label>Select Shipment</label>
+                            <select id="codeShipmentSelect" required>
+                                <option value="">Choose shipment...</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Generate Unlock Code</button>
+                    </form>
+                    <div id="generatedCode" class="generated-code" style="display: none;">
+                        <h3>Generated Unlock Code:</h3>
+                        <div class="code-display" id="codeDisplay"></div>
+                        <button class="btn btn-outline" onclick="copyCode()">Copy Code</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Messages Section -->
+            <div id="contact-messages-section" class="dashboard-section">
+                <h2>Contact Messages</h2>
+                <div class="table-responsive">
+                    <table id="contactMessagesTable">
+                        <thead>
+                            <tr>
+                                <th>Email Subject</th>
+                                <th>Sender</th>
+                                <th>Received At</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contactMessagesBody">
+                            <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin-top: 24px;">Failed Email Notifications</h3>
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <button class="btn btn-small" onclick="loadFailedEmailNotifications()">Refresh Failed Emails</button>
+                    <button class="btn btn-primary btn-small" onclick="resendPendingFailedEmailNotifications()">Resend Pending</button>
+                </div>
+                <div class="table-responsive">
+                    <table id="failedEmailNotificationsTable">
+                        <thead>
+                            <tr>
+                                <th>Notification ID</th>
+                                <th>Channel</th>
+                                <th>To</th>
+                                <th>Subject</th>
+                                <th>Status</th>
+                                <th>Retries</th>
+                                <th>Last Error</th>
+                                <th>Created At</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="failedEmailNotificationsBody">
+                            <tr><td colspan="9" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div id="reports-section" class="dashboard-section">
+                <h2>Shipment Reports</h2>
+                <div class="reports-container">
+                    <div class="report-filters">
+                        <button class="btn btn-primary" onclick="generateReport('daily')">Daily Report</button>
+                        <button class="btn btn-primary" onclick="generateReport('weekly')">Weekly Report</button>
+                        <button class="btn btn-primary" onclick="generateReport('monthly')">Monthly Report</button>
+                    </div>
+                    <div id="reportContent" class="report-content"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Truck Modal -->
+    <div id="truckModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal('truckModal')">&times;</span>
+            <h2>Add New Truck</h2>
+            <form id="addTruckForm" onsubmit="addTruck(event)">
+                <div class="form-group">
+                    <label>Plate Number</label>
+                    <input type="text" id="truckPlate" required>
+                </div>
+                <div class="form-group">
+                    <label>Capacity</label>
+                    <input type="text" id="truckCapacity" placeholder="e.g., 20 tons" required>
+                </div>
+                <div class="form-group">
+                    <label>Owner Company</label>
+                    <input type="text" id="truckOwner" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Truck</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="contactMessageModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeContactMessageModal()">&times;</span>
+            <h2>Email Details</h2>
+            <div class="form-group">
+                <label>Subject</label>
+                <p id="contactDetailSubject">-</p>
+            </div>
+            <div class="form-group">
+                <label>From</label>
+                <p id="contactDetailFrom">-</p>
+            </div>
+            <div class="form-group">
+                <label>Message ID</label>
+                <p id="contactDetailMessageId">-</p>
+            </div>
+            <div class="form-group">
+                <label>Source</label>
+                <p id="contactDetailSource">-</p>
+            </div>
+            <div class="form-group">
+                <label>Received At</label>
+                <p id="contactDetailReceivedAt">-</p>
+            </div>
+            <div class="form-group">
+                <label>Body</label>
+                <div id="contactDetailBody" style="white-space: pre-wrap; max-height: 280px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; padding: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>

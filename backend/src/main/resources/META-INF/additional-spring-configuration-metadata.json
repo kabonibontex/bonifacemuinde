@@ -1,0 +1,57 @@
+{"properties": [
+  {
+    "name": "mpesa.consumer.key",
+    "type": "java.lang.String",
+    "description": "A description for 'mpesa.consumer.key'"
+  },
+  {
+    "name": "mpesa.consumer.secret",
+    "type": "java.lang.String",
+    "description": "A description for 'mpesa.consumer.secret'"
+  },
+  {
+    "name": "mpesa.security.credential",
+    "type": "java.lang.String",
+    "description": "A description for 'mpesa.security.credential'"
+  },
+  {
+    "name": "mpesa.base.url",
+    "type": "java.lang.String",
+    "description": "A description for 'mpesa.base.url'"
+  },
+  {
+    "name": "mpesa.callback.url",
+    "type": "java.lang.String",
+    "description": "A description for 'mpesa.callback.url'"
+  },
+  {
+    "name": "admin.bootstrap.enabled",
+    "type": "java.lang.Boolean",
+    "description": "Enable one-time admin bootstrap on application startup."
+  },
+  {
+    "name": "admin.bootstrap.username",
+    "type": "java.lang.String",
+    "description": "Username for the bootstrap admin account."
+  },
+  {
+    "name": "admin.bootstrap.password",
+    "type": "java.lang.String",
+    "description": "Raw password for the bootstrap admin account (encoded at save time)."
+  },
+  {
+    "name": "admin.bootstrap.full-name",
+    "type": "java.lang.String",
+    "description": "Display name for the bootstrap admin account."
+  },
+  {
+    "name": "admin.bootstrap.email",
+    "type": "java.lang.String",
+    "description": "Email address for the bootstrap admin account."
+  },
+  {
+    "name": "admin.bootstrap.phone-number",
+    "type": "java.lang.String",
+    "description": "Phone number for the bootstrap admin account."
+  }
+]}
