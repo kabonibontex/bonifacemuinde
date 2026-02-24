@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build outputs
+dist/
+frontend/dist/
+backend/target/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+backend-run.log
+backend/backend-run.log
+
+# IDE / OS
+.vscode/
+frontend/.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local snapshots / generated metadata
+.snapshots/
+backend/.snapshots/
+frontend/.snapshots/
