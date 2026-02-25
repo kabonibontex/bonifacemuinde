@@ -9,6 +9,8 @@ import com.portlink.backend.repository.AdminRepository;
 import com.portlink.backend.repository.DriverRepository;
 import com.portlink.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +23,7 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class RoleCollectionMigrationRunner implements ApplicationRunner {
+    private static final Logger log = LoggerFactory.getLogger(RoleCollectionMigrationRunner.class);
 
     private final UserRepository userRepository;
     private final AdminRepository adminRepository;
@@ -29,14 +32,22 @@ public class RoleCollectionMigrationRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        backfillDriverPasswords();
-        List<User> users = userRepository.findAll();
-        for (User user : users) {
-            if (user.getRole() == UserRole.ADMIN) {
-                migrateAdmin(user);
-            } else if (user.getRole() == UserRole.DRIVER) {
-                migrateDriver(user);
+        try {
+            backfillDriverPasswords();
+            List<User> users = userRepository.findAll();
+            for (User user : users) {
+                try {
+                    if (user.getRole() == UserRole.ADMIN) {
+                        migrateAdmin(user);
+                    } else if (user.getRole() == UserRole.DRIVER) {
+                        migrateDriver(user);
+                    }
+                } catch (Exception ex) {
+                    log.warn("Skipping user migration for username={}: {}", user.getUsername(), ex.getMessage());
+                }
             }
+        } catch (Exception ex) {
+            log.warn("Skipping role collection migration at startup: {}", ex.getMessage());
         }
     }
 
