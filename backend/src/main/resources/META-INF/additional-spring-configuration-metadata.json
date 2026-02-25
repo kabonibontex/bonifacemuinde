@@ -78,5 +78,10 @@
     "name": "contact.inbox.folder",
     "type": "java.lang.String",
     "description": "A description for 'contact.inbox.folder'"
+  },
+  {
+    "name": "spring.mongodb.auto-index-creation",
+    "type": "java.lang.String",
+    "description": "A description for 'spring.mongodb.auto-index-creation'"
   }
 ]}

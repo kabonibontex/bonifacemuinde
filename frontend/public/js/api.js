@@ -1,26 +1,58 @@
+const LAST_WORKING_API_BASE_URL_KEY = 'LAST_WORKING_API_BASE_URL';
+
+function normalizeBaseUrl(url) {
+  return String(url || '').trim().replace(/\/$/, '');
+}
+
+function getStorageItem(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
+}
+
+function setStorageItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (_) {
+    // Ignore storage write failures (private mode, disabled storage).
+  }
+}
+
 function getApiBaseUrls() {
-  const configured = window.__API_BASE_URL__ || localStorage.getItem('API_BASE_URL');
+  const configured = window.__API_BASE_URL__ || getStorageItem('API_BASE_URL');
   if (configured) {
-    return [configured.replace(/\/$/, '')];
+    return [normalizeBaseUrl(configured)];
   }
 
   const defaults = [];
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const lastWorking = getStorageItem(LAST_WORKING_API_BASE_URL_KEY);
+
+  if (lastWorking) {
+    defaults.push(lastWorking);
+  }
 
   if (isLocal) {
     defaults.push('http://localhost:8080/api');
+    defaults.push('http://localhost:8081/api');
   }
 
   defaults.push(`${window.location.origin}/api`);
   defaults.push('https://portlink-backend-qfmb.onrender.com/api');
 
-  return [...new Set(defaults)];
+  return [...new Set(defaults.map(normalizeBaseUrl).filter(Boolean))];
 }
 
 const API_BASE_URLS = getApiBaseUrls();
 function isBackendUnreachable(error) {
   const message = (error && error.message ? error.message : String(error || '')).toLowerCase();
   return message.includes('failed to fetch') || message.includes('networkerror') || message.includes('load failed') || message.includes('fetch');
+}
+
+function isRetriableStatus(status) {
+  return [404, 408, 429, 500, 502, 503, 504].includes(status);
 }
 
 // Create simple HTTP client using fetch
@@ -64,13 +96,14 @@ const api = {
 
         if (!response.ok) {
           const hasMoreCandidates = API_BASE_URLS.indexOf(baseUrl) < API_BASE_URLS.length - 1;
-          if ((response.status === 404 || response.status === 502) && hasMoreCandidates) {
+          if (isRetriableStatus(response.status) && hasMoreCandidates) {
             continue;
           }
           const message = responseData?.message || `Request failed (${response.status})`;
           return Promise.reject(new Error(message));
         }
 
+        setStorageItem(LAST_WORKING_API_BASE_URL_KEY, baseUrl);
         return responseData;
       } catch (error) {
         if (isBackendUnreachable(error)) {
