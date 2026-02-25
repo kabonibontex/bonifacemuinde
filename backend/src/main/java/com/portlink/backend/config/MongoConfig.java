@@ -13,12 +13,14 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
 @EnableMongoRepositories(basePackages = "com.portlink.backend.repository")
 public class MongoConfig extends AbstractMongoClientConfiguration {
 
-    @Value("${spring.mongodb.uri}")
+    @Value("${spring.mongodb.uri:mongodb://localhost:27017/portlink}")
     private String mongoUri;
 
     @Value("${spring.mongodb.database}")
     private String databaseName;
-    
+
+    @Value("${spring.mongodb.auto-index-creation:false}")
+    private boolean autoIndexCreation;
 
     @Override
     protected String getDatabaseName() {
@@ -27,6 +29,12 @@ public class MongoConfig extends AbstractMongoClientConfiguration {
 
     @Override
     public MongoClient mongoClient() {
+        if (mongoUri == null || mongoUri.isBlank()) {
+            throw new IllegalStateException("MongoDB URI is empty. Set spring.mongodb.uri or SPRING_MONGODB_URI.");
+        }
+        if (!mongoUri.startsWith("mongodb://") && !mongoUri.startsWith("mongodb+srv://")) {
+            throw new IllegalStateException("Invalid MongoDB URI. Must start with mongodb:// or mongodb+srv://");
+        }
         return MongoClients.create(mongoUri);
     }
 
@@ -37,6 +45,6 @@ public class MongoConfig extends AbstractMongoClientConfiguration {
 
     @Override
     protected boolean autoIndexCreation() {
-        return true;
+        return autoIndexCreation;
     }
 }

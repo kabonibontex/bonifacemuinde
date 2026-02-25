@@ -53,5 +53,30 @@
     "name": "admin.bootstrap.phone-number",
     "type": "java.lang.String",
     "description": "Phone number for the bootstrap admin account."
+  },
+  {
+    "name": "contact.inbox.port",
+    "type": "java.lang.String",
+    "description": "A description for 'contact.inbox.port'"
+  },
+  {
+    "name": "contact.receiver.email",
+    "type": "java.lang.String",
+    "description": "A description for 'contact.receiver.email'"
+  },
+  {
+    "name": "contact.inbox.host",
+    "type": "java.lang.String",
+    "description": "A description for 'contact.inbox.host'"
+  },
+  {
+    "name": "contact.inbox.enabled",
+    "type": "java.lang.String",
+    "description": "A description for 'contact.inbox.enabled'"
+  },
+  {
+    "name": "contact.inbox.folder",
+    "type": "java.lang.String",
+    "description": "A description for 'contact.inbox.folder'"
   }
 ]}
