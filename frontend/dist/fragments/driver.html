@@ -7,13 +7,14 @@
                 <p id="driverName">Loading...</p>
             </div>
             <ul class="sidebar-menu">
-                <li><a href="#dashboard" class="active" onclick="showSection('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
-                <li><a href="#shipments" onclick="showSection('shipments')"><i class="fas fa-box"></i> My Shipments</a></li>
-                <li><a href="#checkout" onclick="showSection('checkout')"><i class="fas fa-clipboard-check"></i> Checkout Shipment</a></li>
-                <li><a href="#updates" onclick="showSection('updates')"><i class="fas fa-map-marker-alt"></i> Update Status</a></li>
-                <li><a href="#unlock" onclick="showSection('unlock')"><i class="fas fa-lock"></i> Request Unlock Code</a></li>
-                <li><a href="#payments" onclick="showSection('payments')"><i class="fas fa-money-bill"></i> Payment History</a></li>
-                <li><a href="#statistics" onclick="return navigateToDriverSection('statistics')"><i class="fas fa-chart-line"></i> My Statistics</a></li>
+                <li><a href="?section=dashboard" data-section="dashboard" class="active" onclick="return navigateToDriverSection('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="?section=shipments" data-section="shipments" onclick="return navigateToDriverSection('shipments')"><i class="fas fa-box"></i> My Shipments</a></li>
+                <li><a href="?section=checkout" data-section="checkout" onclick="return navigateToDriverSection('checkout')"><i class="fas fa-clipboard-check"></i> Checkout Shipment</a></li>
+                <li><a href="?section=updates" data-section="updates" onclick="return navigateToDriverSection('updates')"><i class="fas fa-map-marker-alt"></i> Update Status</a></li>
+                <li><a href="?section=gps" data-section="gps" onclick="return navigateToDriverSection('gps')"><i class="fas fa-route"></i> GPS</a></li>
+                <li><a href="?section=unlock" data-section="unlock" onclick="return navigateToDriverSection('unlock')"><i class="fas fa-lock"></i> Request Unlock Code</a></li>
+                <li><a href="?section=payments" data-section="payments" onclick="return navigateToDriverSection('payments')"><i class="fas fa-money-bill"></i> Payment History</a></li>
+                <li><a href="?section=statistics" data-section="statistics" onclick="return navigateToDriverSection('statistics')"><i class="fas fa-chart-line"></i> My Statistics</a></li>
             </ul>
         </aside>
 
