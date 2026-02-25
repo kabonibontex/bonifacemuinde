@@ -1,5 +1,16 @@
-const API_BASE_URL = `${window.location.protocol}//${window.location.hostname}:8080/api`;
+const API_BASE_URL = (() => {
+  const configured = window.__API_BASE_URL__ || localStorage.getItem('API_BASE_URL');
+  if (configured) {
+    return configured.replace(/\/$/, '');
+  }
 
+  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (isLocal) {
+    return 'http://localhost:8080/api';
+  }
+
+  return `${window.location.origin}/api`;
+})();
 function isBackendUnreachable(error) {
   const message = (error && error.message ? error.message : String(error || '')).toLowerCase();
   return message.includes('failed to fetch') || message.includes('networkerror') || message.includes('load failed') || message.includes('fetch');
@@ -210,6 +221,7 @@ const trackingService = {
     return await api.get(`/tracking/shipments/${shipmentId}/location`);
   }
 };
+
 
 
 
