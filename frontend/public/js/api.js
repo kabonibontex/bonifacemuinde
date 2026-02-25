@@ -63,6 +63,10 @@ const api = {
         }
 
         if (!response.ok) {
+          const hasMoreCandidates = API_BASE_URLS.indexOf(baseUrl) < API_BASE_URLS.length - 1;
+          if ((response.status === 404 || response.status === 502) && hasMoreCandidates) {
+            continue;
+          }
           const message = responseData?.message || `Request failed (${response.status})`;
           return Promise.reject(new Error(message));
         }
