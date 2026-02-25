@@ -1,16 +1,23 @@
-const API_BASE_URL = (() => {
+function getApiBaseUrls() {
   const configured = window.__API_BASE_URL__ || localStorage.getItem('API_BASE_URL');
   if (configured) {
-    return configured.replace(/\/$/, '');
+    return [configured.replace(/\/$/, '')];
   }
 
+  const defaults = [];
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
   if (isLocal) {
-    return 'http://localhost:8080/api';
+    defaults.push('http://localhost:8080/api');
   }
 
-  return `${window.location.origin}/api`;
-})();
+  defaults.push(`${window.location.origin}/api`);
+  defaults.push('https://portlink-backend-qfmb.onrender.com/api');
+
+  return [...new Set(defaults)];
+}
+
+const API_BASE_URLS = getApiBaseUrls();
 function isBackendUnreachable(error) {
   const message = (error && error.message ? error.message : String(error || '')).toLowerCase();
   return message.includes('failed to fetch') || message.includes('networkerror') || message.includes('load failed') || message.includes('fetch');
@@ -19,7 +26,6 @@ function isBackendUnreachable(error) {
 // Create simple HTTP client using fetch
 const api = {
   async request(method, endpoint, data = null) {
-    const url = `${API_BASE_URL}${endpoint}`;
     const token = localStorage.getItem('token');
     const headers = {
       'Content-Type': 'application/json',
@@ -29,42 +35,54 @@ const api = {
       headers.Authorization = `Bearer ${token}`;
     }
     
-    try {
-      const config = {
-        method,
-        headers,
-      };
-      
-      if (data) {
-        config.body = JSON.stringify(data);
-      }
-      
-      const response = await fetch(url, config);
-      const contentType = response.headers.get('content-type') || '';
-      const responseData = contentType.includes('application/json')
-        ? await response.json()
-        : null;
-      
-      if (response.status === 401) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-        return Promise.reject('Unauthorized');
-      }
+    let lastNetworkError = null;
 
-      if (!response.ok) {
-        const message = responseData?.message || `Request failed (${response.status})`;
+    for (const baseUrl of API_BASE_URLS) {
+      const url = `${baseUrl}${endpoint}`;
+      try {
+        const config = {
+          method,
+          headers,
+        };
+
+        if (data) {
+          config.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, config);
+        const contentType = response.headers.get('content-type') || '';
+        const responseData = contentType.includes('application/json')
+          ? await response.json()
+          : null;
+
+        if (response.status === 401) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          window.location.href = '/login';
+          return Promise.reject('Unauthorized');
+        }
+
+        if (!response.ok) {
+          const message = responseData?.message || `Request failed (${response.status})`;
+          return Promise.reject(new Error(message));
+        }
+
+        return responseData;
+      } catch (error) {
+        if (isBackendUnreachable(error)) {
+          lastNetworkError = error;
+          continue;
+        }
+        const message = error && error.message ? error.message : String(error || 'Request failed');
         return Promise.reject(new Error(message));
       }
-      
-      return responseData;
-    } catch (error) {
-      if (isBackendUnreachable(error)) {
-        return Promise.reject(new Error('Server not found. Start the portlink server'));
-      }
-      const message = error && error.message ? error.message : String(error || 'Request failed');
-      return Promise.reject(new Error(message));
     }
+
+    if (lastNetworkError) {
+      return Promise.reject(new Error('Server not found. Start backend locally or set API_BASE_URL.'));
+    }
+
+    return Promise.reject(new Error('Request failed'));
   },
 
   get(endpoint) {
