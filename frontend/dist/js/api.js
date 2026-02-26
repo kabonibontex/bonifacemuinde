@@ -21,22 +21,23 @@ function setStorageItem(key, value) {
 }
 
 function getApiBaseUrls() {
+  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+  // Force local-only backend when frontend runs on localhost.
+  if (isLocal) {
+    return ['http://localhost:8080/api', 'http://localhost:8081/api'].map(normalizeBaseUrl);
+  }
+
   const configured = window.__API_BASE_URL__ || getStorageItem('API_BASE_URL');
   if (configured) {
     return [normalizeBaseUrl(configured)];
   }
 
   const defaults = [];
-  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const lastWorking = getStorageItem(LAST_WORKING_API_BASE_URL_KEY);
 
   if (lastWorking) {
     defaults.push(lastWorking);
-  }
-
-  if (isLocal) {
-    defaults.push('http://localhost:8080/api');
-    defaults.push('http://localhost:8081/api');
   }
 
   defaults.push(`${window.location.origin}/api`);
