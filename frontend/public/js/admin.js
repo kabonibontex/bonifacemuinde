@@ -1043,7 +1043,9 @@ async function replyToContactMessage(messageIdEncoded, emailEncoded, nameEncoded
             message: message.trim()
         });
         if (response.success) {
-            showToast('Reply email sent successfully', 'success');
+            const serverMessage = response.message || 'Reply processed';
+            const wasQueued = serverMessage.toLowerCase().includes('queued');
+            showToast(serverMessage, wasQueued ? 'warning' : 'success');
             loadContactMessages();
         }
     } catch (error) {
