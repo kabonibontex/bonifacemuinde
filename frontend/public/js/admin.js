@@ -48,7 +48,7 @@ function setupMobileSidebar() {
 
     document.body.classList.remove('sidebar-collapsed');
     sidebar.classList.remove('active');
-    document.querySelectorAll('.dashboard-header .fa-bars, .dashboard-header .mobile-menu-btn, .dashboard-header [aria-label*="menu" i]').forEach((el) => {
+    document.querySelectorAll('.dashboard-header .fa-bars, .dashboard-header .mobile-menu-btn').forEach((el) => {
         el.remove();
     });
 
