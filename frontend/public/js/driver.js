@@ -76,18 +76,24 @@ function setupMobileSidebar() {
         return;
     }
 
+    const isMobileView = () => window.innerWidth <= 768;
+
     window.closeMobileSidebar = function closeMobileSidebar() {
         sidebar.classList.remove('active');
         overlay.classList.remove('active');
     };
 
     window.toggleMobileSidebar = function toggleMobileSidebar() {
-        const isActive = sidebar.classList.contains('active');
-        if (isActive) {
-            window.closeMobileSidebar();
+        if (isMobileView()) {
+            const isActive = sidebar.classList.contains('active');
+            if (isActive) {
+                window.closeMobileSidebar();
+            } else {
+                sidebar.classList.add('active');
+                overlay.classList.add('active');
+            }
         } else {
-            sidebar.classList.add('active');
-            overlay.classList.add('active');
+            document.body.classList.toggle('sidebar-collapsed');
         }
     };
 
