@@ -62,26 +62,59 @@ function setupMobileSidebar() {
         return;
     }
 
-    const overlay = document.querySelector('.sidebar-overlay');
+    let overlay = document.querySelector('.sidebar-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'sidebar-overlay';
+        document.body.appendChild(overlay);
+    }
+
     document.body.classList.remove('sidebar-collapsed');
     sidebar.classList.remove('active');
-    document.querySelectorAll('.mobile-menu-btn, #global-sidebar-toggle').forEach((el) => el.remove());
     document.querySelectorAll('.dashboard-header .fa-bars, .dashboard-header .mobile-menu-btn, .dashboard-header [aria-label*="menu" i]').forEach((el) => {
         el.remove();
     });
 
+    let menuButton = document.getElementById('global-sidebar-toggle');
+    if (!menuButton) {
+        menuButton = document.createElement('button');
+        menuButton.type = 'button';
+        menuButton.className = 'mobile-menu-btn';
+        menuButton.id = 'global-sidebar-toggle';
+        menuButton.setAttribute('aria-label', 'Toggle menu');
+        menuButton.innerHTML = '<i class="fas fa-bars"></i>';
+        document.body.appendChild(menuButton);
+    }
+
     window.closeMobileSidebar = function closeMobileSidebar() {
         sidebar.classList.remove('active');
-        if (overlay) {
-            overlay.classList.remove('active');
-        }
+        overlay.classList.remove('active');
     };
 
-    window.toggleMobileSidebar = function toggleMobileSidebar() {};
+    window.toggleMobileSidebar = function toggleMobileSidebar() {
+        if (window.innerWidth <= 768) {
+            if (sidebar.classList.contains('active')) {
+                window.closeMobileSidebar();
+            } else {
+                sidebar.classList.add('active');
+                overlay.classList.add('active');
+            }
+            return;
+        }
+        document.body.classList.toggle('sidebar-collapsed');
+    };
 
-    if (overlay) {
-        overlay.addEventListener('click', window.closeMobileSidebar);
-    }
+    menuButton.onclick = (event) => {
+        event.preventDefault();
+        window.toggleMobileSidebar();
+    };
+    overlay.onclick = window.closeMobileSidebar;
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+            window.closeMobileSidebar();
+        }
+    });
 }
 
 // Check authentication
