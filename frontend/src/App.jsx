@@ -15,19 +15,19 @@ const PAGES = {
   admin: {
     fragmentPath: '/fragments/admin.html',
     scriptPaths: ['/js/api.js', '/js/admin.js'],
-    stylePaths: ['/css/admin.css'],
+    stylePaths: ['/css/style.css', '/css/admin.css'],
   },
   customer: {
     fragmentPath: '/fragments/customer.html',
     scriptPaths: ['/js/api.js', '/js/customer.js'],
-    stylePaths: ['/css/customer.css'],
+    stylePaths: ['/css/style.css', '/css/customer.css'],
     externalScriptPaths: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'],
     externalStylePaths: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'],
   },
   driver: {
     fragmentPath: '/fragments/driver.html',
     scriptPaths: ['/js/api.js', '/js/driver.js'],
-    stylePaths: ['/css/driver.css'],
+    stylePaths: ['/css/style.css', '/css/driver.css'],
     externalScriptPaths: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'],
     externalStylePaths: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'],
   },

@@ -290,6 +290,8 @@ tr:hover {
     position: fixed;
     height: 100vh;
     overflow-y: auto;
+    z-index: 1001;
+    transition: left 0.25s ease, width 0.25s ease;
 }
 
 .sidebar-header {
@@ -354,6 +356,49 @@ tr:hover {
     background: white;
     border-radius: 10px;
     box-shadow: var(--shadow);
+}
+
+.mobile-menu-btn {
+    display: inline-flex;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 2px;
+    background: #111111;
+    color: white;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 1102;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 1000;
+}
+
+.sidebar-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+body.sidebar-collapsed .sidebar {
+    left: -250px;
+}
+
+body.sidebar-collapsed .main-content {
+    margin-left: 0;
 }
 
 .header-title h1 {
@@ -452,6 +497,16 @@ tr:hover {
     
     .main-content {
         margin-left: 0;
+    }
+
+    .dashboard-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .mobile-menu-btn {
+        top: 10px;
+        left: 10px;
     }
     
     .stats-grid {

@@ -26,10 +26,14 @@
                 <li><a href="?section=history" data-section="history" onclick="return navigateToSection('history')"><i class="fas fa-history"></i> Shipment History</a></li>
             </ul>
         </aside>
+        <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
 
         <!-- Main Content -->
         <main class="main-content">
             <div class="dashboard-header">
+                <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
                 <div class="header-title">
                     <h1>Customer Dashboard</h1>
                     <p>Welcome back, <span id="welcomeCustomer">Customer</span></p>
