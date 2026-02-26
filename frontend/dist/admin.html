@@ -10,6 +10,9 @@
 </head>
 <body>
     <div class="dashboard">
+        <button type="button" id="global-sidebar-toggle" class="mobile-menu-btn" aria-label="Toggle menu">
+            <i class="fas fa-bars"></i>
+        </button>
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
@@ -35,9 +38,6 @@
         <!-- Main Content -->
         <main class="main-content">
             <div class="dashboard-header">
-                <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Open menu">
-                    <i class="fas fa-bars"></i>
-                </button>
                 <div class="header-title">
                     <h1>Admin Dashboard</h1>
                     <p>Welcome back, <span id="welcomeAdmin">Admin</span></p>
