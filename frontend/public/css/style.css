@@ -385,6 +385,7 @@ tr:hover {
     top: 24px;
     left: 24px;
     z-index: 1102;
+    display: inline-flex !important;
 }
 
 .sidebar-overlay {
