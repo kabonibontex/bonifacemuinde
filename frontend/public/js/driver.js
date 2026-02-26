@@ -70,10 +70,25 @@ function setDriverSectionInUrl(section) {
 
 function setupMobileSidebar() {
     const sidebar = document.querySelector('.sidebar');
-    const menuButton = document.querySelector('.mobile-menu-btn');
-    const overlay = document.querySelector('.sidebar-overlay');
-    if (!sidebar || !menuButton || !overlay) {
+    if (!sidebar) {
         return;
+    }
+
+    let menuButton = document.querySelector('.mobile-menu-btn');
+    if (!menuButton) {
+        menuButton = document.createElement('button');
+        menuButton.type = 'button';
+        menuButton.className = 'mobile-menu-btn';
+        menuButton.setAttribute('aria-label', 'Toggle menu');
+        menuButton.innerHTML = '<i class="fas fa-bars"></i>';
+        document.body.appendChild(menuButton);
+    }
+
+    let overlay = document.querySelector('.sidebar-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'sidebar-overlay';
+        document.body.appendChild(overlay);
     }
 
     const isMobileView = () => window.innerWidth <= 768;
