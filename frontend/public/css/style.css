@@ -380,6 +380,13 @@ tr:hover {
     background: rgba(30, 60, 114, 0.14);
 }
 
+#global-sidebar-toggle {
+    position: fixed;
+    top: 24px;
+    left: 24px;
+    z-index: 1102;
+}
+
 .sidebar-overlay {
     position: fixed;
     inset: 0;
@@ -513,6 +520,11 @@ tr:hover {
     .mobile-menu-btn {
         width: 38px;
         height: 38px;
+    }
+
+    #global-sidebar-toggle {
+        top: 16px;
+        left: 16px;
     }
     
     .stats-grid {

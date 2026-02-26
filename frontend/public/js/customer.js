@@ -62,20 +62,26 @@ function setupMobileSidebar() {
         return;
     }
 
-    let menuButton = document.querySelector('.mobile-menu-btn');
+    document.querySelectorAll('.dashboard-header > i.fa-bars, .dashboard-header > i.fas.fa-bars').forEach((el) => {
+        el.remove();
+    });
+
+    let menuButton = document.getElementById('global-sidebar-toggle');
     if (!menuButton) {
         menuButton = document.createElement('button');
         menuButton.type = 'button';
         menuButton.className = 'mobile-menu-btn';
+        menuButton.id = 'global-sidebar-toggle';
         menuButton.setAttribute('aria-label', 'Toggle menu');
         menuButton.innerHTML = '<i class="fas fa-bars"></i>';
-        const header = document.querySelector('.dashboard-header');
-        if (header) {
-            header.insertBefore(menuButton, header.firstChild);
-        } else {
-            document.body.appendChild(menuButton);
-        }
+        document.body.appendChild(menuButton);
     }
+
+    document.querySelectorAll('.mobile-menu-btn').forEach((btn) => {
+        if (btn !== menuButton) {
+            btn.remove();
+        }
+    });
 
     let overlay = document.querySelector('.sidebar-overlay');
     if (!overlay) {
