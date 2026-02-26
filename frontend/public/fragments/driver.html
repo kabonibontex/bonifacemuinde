@@ -17,10 +17,14 @@
                 <li><a href="?section=statistics" data-section="statistics" onclick="return navigateToDriverSection('statistics')"><i class="fas fa-chart-line"></i> My Statistics</a></li>
             </ul>
         </aside>
+        <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
 
         <!-- Main Content -->
         <main class="main-content">
             <div class="dashboard-header">
+                <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
                 <div class="header-title">
                     <h1>Driver Dashboard</h1>
                     <p>Welcome back, <span id="welcomeDriver">Driver</span></p>

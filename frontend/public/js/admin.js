@@ -33,6 +33,44 @@ function setAdminSectionInUrl(section) {
     window.history.pushState({}, '', `${url.pathname}${url.search}`);
 }
 
+function setupMobileSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    const menuButton = document.querySelector('.mobile-menu-btn');
+    const overlay = document.querySelector('.sidebar-overlay');
+    if (!sidebar || !menuButton || !overlay) {
+        return;
+    }
+
+    window.closeMobileSidebar = function closeMobileSidebar() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+    };
+
+    window.toggleMobileSidebar = function toggleMobileSidebar() {
+        const isActive = sidebar.classList.contains('active');
+        if (isActive) {
+            window.closeMobileSidebar();
+        } else {
+            sidebar.classList.add('active');
+            overlay.classList.add('active');
+        }
+    };
+
+    document.querySelectorAll('.sidebar-menu a').forEach((link) => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 768) {
+                window.closeMobileSidebar();
+            }
+        });
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+            window.closeMobileSidebar();
+        }
+    });
+}
+
 // Check authentication
 function initializeAdminPage() {
     if (adminPageInitialized) {
@@ -44,7 +82,9 @@ function initializeAdminPage() {
         window.location.href = '/login';
         return;
     }
-    
+
+    setupMobileSidebar();
+
     loadAdminData();
 
     const currentSection = getAdminSectionFromPath();
