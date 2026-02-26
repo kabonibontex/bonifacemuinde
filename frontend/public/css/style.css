@@ -288,10 +288,12 @@ tr:hover {
     color: white;
     padding: 20px 0;
     position: fixed;
+    top: 0;
+    left: 0;
     height: 100vh;
     overflow-y: auto;
     z-index: 1001;
-    transition: left 0.25s ease, width 0.25s ease;
+    transition: transform 0.25s ease, left 0.25s ease, width 0.25s ease;
 }
 
 .sidebar-header {
@@ -393,12 +395,14 @@ tr:hover {
     pointer-events: auto;
 }
 
-body.sidebar-collapsed .sidebar {
-    left: -250px;
-}
+@media (min-width: 769px) {
+    body.sidebar-collapsed .sidebar {
+        transform: translateX(-100%);
+    }
 
-body.sidebar-collapsed .main-content {
-    margin-left: 0;
+    body.sidebar-collapsed .main-content {
+        margin-left: 0;
+    }
 }
 
 .header-title h1 {

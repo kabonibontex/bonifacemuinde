@@ -62,6 +62,15 @@ function setupMobileSidebar() {
         }
     };
 
+    menuButton.addEventListener('click', (event) => {
+        event.preventDefault();
+        window.toggleMobileSidebar();
+    });
+
+    overlay.addEventListener('click', () => {
+        window.closeMobileSidebar();
+    });
+
     document.querySelectorAll('.sidebar-menu a').forEach((link) => {
         link.addEventListener('click', () => {
             if (window.innerWidth <= 768) {
