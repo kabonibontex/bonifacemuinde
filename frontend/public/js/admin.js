@@ -46,7 +46,12 @@ function setupMobileSidebar() {
         menuButton.className = 'mobile-menu-btn';
         menuButton.setAttribute('aria-label', 'Toggle menu');
         menuButton.innerHTML = '<i class="fas fa-bars"></i>';
-        document.body.appendChild(menuButton);
+        const header = document.querySelector('.dashboard-header');
+        if (header) {
+            header.insertBefore(menuButton, header.firstChild);
+        } else {
+            document.body.appendChild(menuButton);
+        }
     }
 
     let overlay = document.querySelector('.sidebar-overlay');
