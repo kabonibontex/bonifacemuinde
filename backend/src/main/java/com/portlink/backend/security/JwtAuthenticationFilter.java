@@ -41,22 +41,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         
         jwt = authHeader.substring(7);
-        username = jwtTokenProvider.extractUsername(jwt);
+        try {
+            username = jwtTokenProvider.extractUsername(jwt);
+        } catch (RuntimeException ex) {
+            // Invalid/expired/malformed token: continue without auth context.
+            filterChain.doFilter(request, response);
+            return;
+        }
         
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
-            
-            if (jwtTokenProvider.isTokenValid(jwt, userDetails)) {
-                // Extract userId from token and store in credentials
-                String userId = jwtTokenProvider.extractUserId(jwt);
+            try {
+                UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
                 
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                    userDetails,
-                    userId,
-                    userDetails.getAuthorities()
-                );
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                if (jwtTokenProvider.isTokenValid(jwt, userDetails)) {
+                    // Extract userId from token and store in credentials
+                    String userId = jwtTokenProvider.extractUserId(jwt);
+                    
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        userId,
+                        userDetails.getAuthorities()
+                    );
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
+            } catch (RuntimeException ex) {
+                // User removed or token no longer valid for any reason.
+                SecurityContextHolder.clearContext();
             }
         }
         
