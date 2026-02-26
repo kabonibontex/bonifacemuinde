@@ -383,9 +383,13 @@ tr:hover {
 #global-sidebar-toggle {
     position: fixed;
     top: 24px;
-    left: 24px;
+    left: 274px;
     z-index: 1102;
     display: inline-flex !important;
+}
+
+body.sidebar-collapsed #global-sidebar-toggle {
+    left: 16px;
 }
 
 .sidebar-overlay {
