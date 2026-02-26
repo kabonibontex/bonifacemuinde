@@ -71,7 +71,7 @@ function setupMobileSidebar() {
 
     document.body.classList.remove('sidebar-collapsed');
     sidebar.classList.remove('active');
-    document.querySelectorAll('.dashboard-header .fa-bars, .dashboard-header .mobile-menu-btn').forEach((el) => {
+    document.querySelectorAll('.dashboard-header > i.fa-bars, .dashboard-header > i.fas.fa-bars, .dashboard-header .mobile-menu-btn:not(#global-sidebar-toggle)').forEach((el) => {
         el.remove();
     });
 
@@ -83,7 +83,11 @@ function setupMobileSidebar() {
         menuButton.id = 'global-sidebar-toggle';
         menuButton.setAttribute('aria-label', 'Toggle menu');
         menuButton.innerHTML = '<i class="fas fa-bars"></i>';
-        document.body.appendChild(menuButton);
+    }
+
+    const header = document.querySelector('.dashboard-header');
+    if (header && !header.contains(menuButton)) {
+        header.insertBefore(menuButton, header.firstChild);
     }
 
     window.closeMobileSidebar = function closeMobileSidebar() {

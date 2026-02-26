@@ -355,9 +355,11 @@ tr:hover {
     align-items: center;
     margin-bottom: 30px;
     padding: 20px;
+    padding-left: 76px;
     background: white;
     border-radius: 10px;
     box-shadow: var(--shadow);
+    position: relative;
 }
 
 .mobile-menu-btn {
@@ -381,15 +383,11 @@ tr:hover {
 }
 
 #global-sidebar-toggle {
-    position: fixed;
-    top: 24px;
-    left: 274px;
-    z-index: 1102;
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    z-index: 5;
     display: inline-flex !important;
-}
-
-body.sidebar-collapsed #global-sidebar-toggle {
-    left: 16px;
 }
 
 .sidebar-overlay {
@@ -520,6 +518,7 @@ body.sidebar-collapsed #global-sidebar-toggle {
     .dashboard-header {
         flex-wrap: wrap;
         gap: 12px;
+        padding-left: 66px;
     }
 
     .mobile-menu-btn {
@@ -528,8 +527,8 @@ body.sidebar-collapsed #global-sidebar-toggle {
     }
 
     #global-sidebar-toggle {
-        top: 16px;
-        left: 16px;
+        top: 14px;
+        left: 14px;
     }
 
     .sidebar-overlay {
