@@ -62,7 +62,7 @@ function setupMobileSidebar() {
         return;
     }
 
-    document.querySelectorAll('.dashboard-header > i.fa-bars, .dashboard-header > i.fas.fa-bars').forEach((el) => {
+    document.querySelectorAll('.dashboard-header .fa-bars, .dashboard-header .mobile-menu-btn, .dashboard-header [aria-label*="menu" i]').forEach((el) => {
         el.remove();
     });
 
