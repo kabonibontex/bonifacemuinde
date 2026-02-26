@@ -499,17 +499,12 @@ tr:hover {
 /* Responsive */
 @media (max-width: 768px) {
     .sidebar {
-        width: 0;
-        left: -250px;
-    }
-    
-    .sidebar.active {
         width: 250px;
         left: 0;
     }
     
     .main-content {
-        margin-left: 0;
+        margin-left: 250px;
     }
 
     .dashboard-header {
@@ -518,13 +513,15 @@ tr:hover {
     }
 
     .mobile-menu-btn {
-        width: 38px;
-        height: 38px;
+        display: none !important;
     }
 
     #global-sidebar-toggle {
-        top: 16px;
-        left: 16px;
+        display: none !important;
+    }
+
+    .sidebar-overlay {
+        display: none !important;
     }
     
     .stats-grid {
