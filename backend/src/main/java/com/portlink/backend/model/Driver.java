@@ -35,4 +35,6 @@ public class Driver {
     private LocalDateTime earningsUpdatedAt;
     private LocalDateTime createdAt;
     private List<Payment> paymentHistory;
+    private String resetToken;
+    private LocalDateTime resetTokenExpiry;
 }

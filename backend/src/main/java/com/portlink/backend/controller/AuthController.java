@@ -25,6 +25,7 @@ import com.portlink.backend.repository.AdminRepository;
 import com.portlink.backend.repository.DriverRepository;
 import com.portlink.backend.repository.UserRepository;
 import com.portlink.backend.security.JwtTokenProvider;
+import com.portlink.backend.service.PasswordResetService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +40,7 @@ public class AuthController {
     private final DriverRepository driverRepository;
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordResetService passwordResetService;
     
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
@@ -168,6 +170,56 @@ public class AuthController {
             return UserRole.valueOf(role.trim().toUpperCase());
         } catch (IllegalArgumentException ex) {
             return null;
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+        if (email == null || email.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Email is required"
+            ));
+        }
+
+        boolean sent = passwordResetService.sendPasswordResetEmail(email.trim());
+        if (sent) {
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Password reset email sent successfully"
+            ));
+        } else {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Email not found or failed to send email"
+            ));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
+        String token = request.get("token");
+        String newPassword = request.get("newPassword");
+
+        if (token == null || token.trim().isEmpty() || newPassword == null || newPassword.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Token and new password are required"
+            ));
+        }
+
+        boolean reset = passwordResetService.resetPassword(token.trim(), newPassword.trim());
+        if (reset) {
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Password reset successfully"
+            ));
+        } else {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Invalid or expired token"
+            ));
         }
     }
 }

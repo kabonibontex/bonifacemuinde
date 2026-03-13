@@ -26,4 +26,6 @@ public class User {
     private boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String resetToken;
+    private LocalDateTime resetTokenExpiry;
 }

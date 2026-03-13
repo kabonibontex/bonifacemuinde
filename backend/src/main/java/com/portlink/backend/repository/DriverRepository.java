@@ -11,7 +11,9 @@ import java.util.Optional;
 public interface DriverRepository extends MongoRepository<Driver, String> {
     Optional<Driver> findByDriverId(String driverId);
     Optional<Driver> findByUsername(String username);
-    boolean existsByUsername(String username);
+    Optional<Driver> findByEmail(String email);
     Optional<Driver> findByPhoneNumber(String phoneNumber);
+    Optional<Driver> findByResetToken(String resetToken);
+    boolean existsByUsername(String username);
     List<Driver> findByStatus(DriverStatus status);
 }
