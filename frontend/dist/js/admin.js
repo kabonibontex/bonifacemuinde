@@ -67,6 +67,27 @@ function setupMobileSidebar() {
         header.insertBefore(menuButton, header.firstChild);
     }
 
+    header?.querySelectorAll('button, i.fas.fa-bars, i.fa-bars').forEach((el) => {
+        if (el === menuButton) {
+            return;
+        }
+        if (menuButton && menuButton.contains(el)) {
+            return;
+        }
+        if (el.tagName === 'BUTTON') {
+            if (el.id === 'global-sidebar-toggle') {
+                return;
+            }
+            if (el.querySelector('i.fas.fa-bars, i.fa-bars')) {
+                el.remove();
+            }
+            return;
+        }
+        if (el.tagName === 'I') {
+            el.remove();
+        }
+    });
+
     window.closeMobileSidebar = function closeMobileSidebar() {
         sidebar.classList.remove('active');
         overlay.classList.remove('active');
@@ -113,6 +134,7 @@ function initializeAdminPage() {
     setupMobileSidebar();
 
     loadAdminData();
+    setupProfileModal();
 
     const currentSection = getAdminSectionFromPath();
     showSection(currentSection);
@@ -131,7 +153,159 @@ function loadAdminData() {
     if (user) {
         document.getElementById('adminName').textContent = user.fullName;
         document.getElementById('welcomeAdmin').textContent = user.fullName;
-        document.getElementById('adminAvatar').textContent = user.fullName.charAt(0).toUpperCase();
+        applyAvatarToElement(document.getElementById('adminAvatar'), user.avatarBase64, user.fullName);
+    }
+}
+
+let profileAvatarBase64 = '';
+
+function setupProfileModal() {
+    const avatar = document.getElementById('adminAvatar');
+    const modal = document.getElementById('profileModal');
+    if (!avatar || !modal) {
+        return;
+    }
+
+    avatar.addEventListener('click', openProfileModal);
+    avatar.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openProfileModal();
+        }
+    });
+
+    window.addEventListener('click', (event) => {
+        if (event.target === modal) {
+            closeProfileModal();
+        }
+    });
+
+    const fileInput = document.getElementById('profileAvatarInput');
+    if (fileInput) {
+        fileInput.addEventListener('change', handleProfileAvatarChange);
+    }
+}
+
+async function openProfileModal() {
+    const modal = document.getElementById('profileModal');
+    if (!modal) {
+        return;
+    }
+    modal.classList.add('active');
+    await loadProfileDetails();
+}
+
+function closeProfileModal() {
+    const modal = document.getElementById('profileModal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+function handleProfileAvatarChange(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) {
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        profileAvatarBase64 = reader.result;
+        applyAvatarToElement(document.getElementById('profileAvatarPreview'), profileAvatarBase64, getProfileFallbackName());
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearProfileAvatar() {
+    profileAvatarBase64 = '';
+    const input = document.getElementById('profileAvatarInput');
+    if (input) {
+        input.value = '';
+    }
+    applyAvatarToElement(document.getElementById('profileAvatarPreview'), '', getProfileFallbackName());
+}
+
+function getProfileFallbackName() {
+    const nameInput = document.getElementById('profileFullName');
+    return nameInput && nameInput.value ? nameInput.value : api.getCurrentUser()?.fullName || 'A';
+}
+
+async function loadProfileDetails() {
+    try {
+        const response = await profileService.getProfile();
+        const data = response && response.success ? response.data : null;
+        const user = data || api.getCurrentUser();
+        if (!user) {
+            return;
+        }
+
+        document.getElementById('profileFullName').value = user.fullName || '';
+        document.getElementById('profileEmail').value = user.email || '';
+        document.getElementById('profilePhone').value = user.phoneNumber || '';
+        profileAvatarBase64 = user.avatarBase64 || '';
+        applyAvatarToElement(document.getElementById('profileAvatarPreview'), profileAvatarBase64, user.fullName || 'A');
+    } catch (error) {
+        showToast(error.message || 'Failed to load profile', 'error');
+    }
+}
+
+async function saveProfile(event) {
+    event.preventDefault();
+    const payload = {
+        fullName: document.getElementById('profileFullName').value.trim(),
+        email: document.getElementById('profileEmail').value.trim(),
+        phoneNumber: document.getElementById('profilePhone').value.trim(),
+        avatarBase64: profileAvatarBase64 || ''
+    };
+
+    try {
+        const response = await profileService.updateProfile(payload);
+        if (response && response.success) {
+            const updated = updateStoredUser({
+                fullName: payload.fullName,
+                email: payload.email,
+                phoneNumber: payload.phoneNumber,
+                avatarBase64: payload.avatarBase64
+            });
+            if (updated) {
+                document.getElementById('adminName').textContent = updated.fullName || 'Admin';
+                document.getElementById('welcomeAdmin').textContent = updated.fullName || 'Admin';
+                applyAvatarToElement(document.getElementById('adminAvatar'), updated.avatarBase64, updated.fullName);
+            }
+            applyAvatarToElement(document.getElementById('profileAvatarPreview'), payload.avatarBase64, payload.fullName);
+            showToast('Profile updated successfully', 'success');
+        } else {
+            showToast(response?.message || 'Failed to update profile', 'error');
+        }
+    } catch (error) {
+        showToast(error.message || 'Failed to update profile', 'error');
+    }
+}
+
+async function changeProfilePassword(event) {
+    event.preventDefault();
+    const currentPassword = document.getElementById('profileCurrentPassword').value;
+    const newPassword = document.getElementById('profileNewPassword').value;
+    const confirmPassword = document.getElementById('profileConfirmPassword').value;
+
+    if (newPassword !== confirmPassword) {
+        showToast('New passwords do not match', 'warning');
+        return;
+    }
+
+    try {
+        const response = await profileService.changePassword({
+            currentPassword,
+            newPassword
+        });
+        if (response && response.success) {
+            document.getElementById('profilePasswordForm').reset();
+            showToast('Password updated successfully', 'success');
+        } else {
+            showToast(response?.message || 'Failed to update password', 'error');
+        }
+    } catch (error) {
+        showToast(error.message || 'Failed to update password', 'error');
     }
 }
 
@@ -1043,7 +1217,9 @@ async function replyToContactMessage(messageIdEncoded, emailEncoded, nameEncoded
             message: message.trim()
         });
         if (response.success) {
-            showToast('Reply email sent successfully', 'success');
+            const serverMessage = response.message || 'Reply processed';
+            const wasQueued = serverMessage.toLowerCase().includes('queued');
+            showToast(serverMessage, wasQueued ? 'warning' : 'success');
             loadContactMessages();
         }
     } catch (error) {

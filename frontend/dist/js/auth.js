@@ -225,3 +225,65 @@ document.getElementById('regPassword')?.addEventListener('input', function() {
     }
 });
 
+// Forgot Password functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const forgotPasswordLink = document.querySelector('.forgot-password');
+    if (forgotPasswordLink) {
+        forgotPasswordLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            openForgotPasswordModal();
+        });
+    }
+});
+
+function openForgotPasswordModal() {
+    const modal = document.getElementById('forgotPasswordModal');
+    if (modal) {
+        modal.style.display = 'block';
+    }
+}
+
+function closeForgotPasswordModal() {
+    const modal = document.getElementById('forgotPasswordModal');
+    if (modal) {
+        modal.style.display = 'none';
+        document.getElementById('forgotPasswordForm').reset();
+    }
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('forgotPasswordModal');
+    if (event.target === modal) {
+        closeForgotPasswordModal();
+    }
+}
+
+async function handleForgotPassword(event) {
+    event.preventDefault();
+    
+    const email = document.getElementById('forgotEmail').value;
+    
+    // Show loading
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+    submitBtn.disabled = true;
+    
+    try {
+        const data = await api.post('/auth/forgot-password', { email: email });
+        
+        if (data.success) {
+            showToast('Password reset email sent successfully!', 'success');
+            closeForgotPasswordModal();
+        } else {
+            showToast(data.message || 'Failed to send reset email', 'error');
+        }
+    } catch (error) {
+        showToast(error?.message || 'Network error. Please try again.', 'error');
+    } finally {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    }
+}
+
