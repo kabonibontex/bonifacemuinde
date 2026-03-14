@@ -159,12 +159,20 @@ function loadAdminData() {
 
 let profileAvatarBase64 = '';
 
-function setupProfileModal() {
+function setupProfileModal(retryCount = 0) {
     const avatar = document.getElementById('adminAvatar');
     const modal = document.getElementById('profileModal');
     if (!avatar || !modal) {
+        if (retryCount < 5) {
+            setTimeout(() => setupProfileModal(retryCount + 1), 250);
+        }
         return;
     }
+
+    if (modal.dataset.profileBound === 'true') {
+        return;
+    }
+    modal.dataset.profileBound = 'true';
 
     avatar.addEventListener('click', openProfileModal);
     avatar.addEventListener('keydown', (event) => {
@@ -325,6 +333,12 @@ async function changeProfilePassword(event) {
         showToast(error.message || 'Failed to update password', 'error');
     }
 }
+
+window.openProfileModal = openProfileModal;
+window.closeProfileModal = closeProfileModal;
+window.clearProfileAvatar = clearProfileAvatar;
+window.saveProfile = saveProfile;
+window.changeProfilePassword = changeProfilePassword;
 
 // Show different sections
 function showSection(section) {
