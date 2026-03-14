@@ -174,6 +174,34 @@ function setupProfileModal(retryCount = 0) {
     }
     modal.dataset.profileBound = 'true';
 
+    document.addEventListener('click', (event) => {
+        const target = event.target;
+        if (target && target.closest && target.closest('#adminAvatar')) {
+            event.preventDefault();
+            openProfileModal();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+        const target = event.target;
+        if (target && target.closest && target.closest('#adminAvatar')) {
+            event.preventDefault();
+            openProfileModal();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (event.target && event.target.id === 'profileForm') {
+            saveProfile(event);
+        }
+        if (event.target && event.target.id === 'profilePasswordForm') {
+            changeProfilePassword(event);
+        }
+    });
+
     avatar.addEventListener('click', openProfileModal);
     avatar.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
