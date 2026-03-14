@@ -174,9 +174,11 @@ function setupProfileModal(retryCount = 0) {
     }
     modal.dataset.profileBound = 'true';
 
+    const avatarSelector = '#adminAvatar, .user-avatar.is-clickable';
+
     document.addEventListener('click', (event) => {
         const target = event.target;
-        if (target && target.closest && target.closest('#adminAvatar')) {
+        if (target && target.closest && target.closest(avatarSelector)) {
             event.preventDefault();
             openProfileModal();
         }
@@ -187,7 +189,7 @@ function setupProfileModal(retryCount = 0) {
             return;
         }
         const target = event.target;
-        if (target && target.closest && target.closest('#adminAvatar')) {
+        if (target && target.closest && target.closest(avatarSelector)) {
             event.preventDefault();
             openProfileModal();
         }

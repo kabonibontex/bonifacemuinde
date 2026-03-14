@@ -161,10 +161,10 @@ async function handleRegister(event) {
 function redirectToDashboard(role) {
     switch(role) {
         case 'ADMIN':
-            window.location.href = '/admin';
+            window.location.href = '/admin.html';
             break;
         case 'DRIVER':
-            window.location.href = '/driver';
+            window.location.href = '/driver.html';
             break;
         case 'CUSTOMER':
             window.location.href = '/customer.html?section=dashboard';
