@@ -229,6 +229,16 @@ function setupProfileModal() {
     if (fileInput) {
         fileInput.addEventListener('change', handleProfileAvatarChange);
     }
+
+    const profileForm = document.getElementById('profileForm');
+    if (profileForm) {
+        profileForm.addEventListener('submit', saveProfile);
+    }
+
+    const passwordForm = document.getElementById('profilePasswordForm');
+    if (passwordForm) {
+        passwordForm.addEventListener('submit', changeProfilePassword);
+    }
 }
 
 async function openProfileModal() {
@@ -305,19 +315,26 @@ async function saveProfile(event) {
 
     try {
         const response = await profileService.updateProfile(payload);
-        if (response && response.success) {
+        const success = response?.success !== false;
+        const responseData = response?.data ?? response;
+        const resolvedProfile = responseData || payload;
+        if (success) {
             const updated = updateStoredUser({
-                fullName: payload.fullName,
-                email: payload.email,
-                phoneNumber: payload.phoneNumber,
-                avatarBase64: payload.avatarBase64
+                fullName: resolvedProfile.fullName ?? payload.fullName,
+                email: resolvedProfile.email ?? payload.email,
+                phoneNumber: resolvedProfile.phoneNumber ?? payload.phoneNumber,
+                avatarBase64: resolvedProfile.avatarBase64 ?? payload.avatarBase64
             });
             if (updated) {
                 document.getElementById('driverName').textContent = updated.fullName || 'Driver';
                 document.getElementById('welcomeDriver').textContent = updated.fullName || 'Driver';
                 applyAvatarToElement(document.getElementById('driverAvatar'), updated.avatarBase64, updated.fullName);
             }
-            applyAvatarToElement(document.getElementById('profileAvatarPreview'), payload.avatarBase64, payload.fullName);
+            applyAvatarToElement(
+                document.getElementById('profileAvatarPreview'),
+                resolvedProfile.avatarBase64 ?? payload.avatarBase64,
+                resolvedProfile.fullName ?? payload.fullName
+            );
             showToast('Profile updated successfully', 'success');
         } else {
             showToast(response?.message || 'Failed to update profile', 'error');
