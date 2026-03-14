@@ -124,6 +124,9 @@ public class AuthController {
             response.put("username", customer.getUsername());
             response.put("role", UserRole.CUSTOMER);
             response.put("fullName", customer.getFullName());
+            response.put("email", customer.getEmail());
+            response.put("phoneNumber", customer.getPhoneNumber());
+            response.put("avatarBase64", customer.getAvatarBase64());
             return response;
         }
 
@@ -140,6 +143,9 @@ public class AuthController {
             response.put("username", driver.getUsername());
             response.put("role", UserRole.DRIVER);
             response.put("fullName", driver.getName());
+            response.put("email", driver.getEmail());
+            response.put("phoneNumber", driver.getPhoneNumber());
+            response.put("avatarBase64", driver.getAvatarBase64());
             return response;
         }
 
@@ -156,6 +162,9 @@ public class AuthController {
             response.put("username", admin.getUsername());
             response.put("role", UserRole.ADMIN);
             response.put("fullName", admin.getFullName());
+            response.put("email", admin.getEmail());
+            response.put("phoneNumber", admin.getPhoneNumber());
+            response.put("avatarBase64", admin.getAvatarBase64());
             return response;
         }
 

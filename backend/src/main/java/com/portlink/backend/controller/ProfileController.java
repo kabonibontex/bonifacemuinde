@@ -1,0 +1,293 @@
+package com.portlink.backend.controller;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.portlink.backend.dto.ApiResponse;
+import com.portlink.backend.dto.PasswordChangeRequest;
+import com.portlink.backend.dto.ProfileUpdateRequest;
+import com.portlink.backend.model.Admin;
+import com.portlink.backend.model.Driver;
+import com.portlink.backend.model.User;
+import com.portlink.backend.model.UserRole;
+import com.portlink.backend.repository.AdminRepository;
+import com.portlink.backend.repository.DriverRepository;
+import com.portlink.backend.repository.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/profile")
+@RequiredArgsConstructor
+public class ProfileController {
+    private final UserRepository userRepository;
+    private final DriverRepository driverRepository;
+    private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @GetMapping
+    public ResponseEntity<?> getProfile(Authentication authentication) {
+        AuthContext context = resolveContext(authentication);
+        if (context == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Unauthorized"));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Profile loaded", context.toResponse()));
+    }
+
+    @PutMapping
+    public ResponseEntity<?> updateProfile(@RequestBody ProfileUpdateRequest request, Authentication authentication) {
+        AuthContext context = resolveContext(authentication);
+        if (context == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Unauthorized"));
+        }
+
+        if (request == null) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Profile data is required"));
+        }
+
+        context.updateFrom(request);
+        context.persist();
+        return ResponseEntity.ok(ApiResponse.success("Profile updated", context.toResponse()));
+    }
+
+    @PostMapping("/password")
+    public ResponseEntity<?> changePassword(@RequestBody PasswordChangeRequest request, Authentication authentication) {
+        AuthContext context = resolveContext(authentication);
+        if (context == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Unauthorized"));
+        }
+
+        String currentPassword = request == null ? null : request.getCurrentPassword();
+        String newPassword = request == null ? null : request.getNewPassword();
+        if (currentPassword == null || currentPassword.isBlank() || newPassword == null || newPassword.isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Current and new password are required"));
+        }
+
+        if (!context.matchesPassword(currentPassword)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error("Current password is incorrect"));
+        }
+
+        context.setPassword(passwordEncoder.encode(newPassword.trim()));
+        context.persist();
+        return ResponseEntity.ok(ApiResponse.success("Password updated", Map.of("status", "ok")));
+    }
+
+    private AuthContext resolveContext(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+
+        Object credentials = authentication.getCredentials();
+        String userId = credentials == null ? null : String.valueOf(credentials);
+        if (userId == null || userId.isBlank()) {
+            return null;
+        }
+
+        UserRole role = getRole(authentication);
+        if (role == null) {
+            return null;
+        }
+
+        if (role == UserRole.CUSTOMER) {
+            User user = userRepository.findByUserId(userId).orElse(null);
+            if (user == null) {
+                return null;
+            }
+            return AuthContext.forUser(user, userRepository, driverRepository, adminRepository, passwordEncoder);
+        }
+
+        if (role == UserRole.DRIVER) {
+            Driver driver = driverRepository.findByDriverId(userId).orElse(null);
+            if (driver == null) {
+                return null;
+            }
+            return AuthContext.forDriver(driver, userRepository, driverRepository, adminRepository, passwordEncoder);
+        }
+
+        if (role == UserRole.ADMIN) {
+            Admin admin = adminRepository.findByUserId(userId).orElse(null);
+            if (admin == null) {
+                return null;
+            }
+            return AuthContext.forAdmin(admin, userRepository, driverRepository, adminRepository, passwordEncoder);
+        }
+
+        return null;
+    }
+
+    private UserRole getRole(Authentication authentication) {
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            String value = authority.getAuthority();
+            if ("ROLE_ADMIN".equalsIgnoreCase(value)) {
+                return UserRole.ADMIN;
+            }
+            if ("ROLE_DRIVER".equalsIgnoreCase(value)) {
+                return UserRole.DRIVER;
+            }
+            if ("ROLE_CUSTOMER".equalsIgnoreCase(value)) {
+                return UserRole.CUSTOMER;
+            }
+        }
+        return null;
+    }
+
+    private static class AuthContext {
+        private final UserRole role;
+        private final UserRepository userRepository;
+        private final DriverRepository driverRepository;
+        private final AdminRepository adminRepository;
+        private final PasswordEncoder passwordEncoder;
+        private User user;
+        private Driver driver;
+        private Admin admin;
+
+        private AuthContext(UserRole role,
+                            UserRepository userRepository,
+                            DriverRepository driverRepository,
+                            AdminRepository adminRepository,
+                            PasswordEncoder passwordEncoder) {
+            this.role = role;
+            this.userRepository = userRepository;
+            this.driverRepository = driverRepository;
+            this.adminRepository = adminRepository;
+            this.passwordEncoder = passwordEncoder;
+        }
+
+        static AuthContext forUser(User user,
+                                   UserRepository userRepository,
+                                   DriverRepository driverRepository,
+                                   AdminRepository adminRepository,
+                                   PasswordEncoder passwordEncoder) {
+            AuthContext context = new AuthContext(UserRole.CUSTOMER, userRepository, driverRepository, adminRepository, passwordEncoder);
+            context.user = user;
+            return context;
+        }
+
+        static AuthContext forDriver(Driver driver,
+                                     UserRepository userRepository,
+                                     DriverRepository driverRepository,
+                                     AdminRepository adminRepository,
+                                     PasswordEncoder passwordEncoder) {
+            AuthContext context = new AuthContext(UserRole.DRIVER, userRepository, driverRepository, adminRepository, passwordEncoder);
+            context.driver = driver;
+            return context;
+        }
+
+        static AuthContext forAdmin(Admin admin,
+                                    UserRepository userRepository,
+                                    DriverRepository driverRepository,
+                                    AdminRepository adminRepository,
+                                    PasswordEncoder passwordEncoder) {
+            AuthContext context = new AuthContext(UserRole.ADMIN, userRepository, driverRepository, adminRepository, passwordEncoder);
+            context.admin = admin;
+            return context;
+        }
+
+        Map<String, Object> toResponse() {
+            if (role == UserRole.CUSTOMER) {
+                return Map.of(
+                    "role", role,
+                    "userId", user.getUserId(),
+                    "username", user.getUsername(),
+                    "fullName", user.getFullName(),
+                    "email", user.getEmail(),
+                    "phoneNumber", user.getPhoneNumber(),
+                    "avatarBase64", user.getAvatarBase64()
+                );
+            }
+            if (role == UserRole.DRIVER) {
+                return Map.of(
+                    "role", role,
+                    "userId", driver.getDriverId(),
+                    "username", driver.getUsername(),
+                    "fullName", driver.getName(),
+                    "email", driver.getEmail(),
+                    "phoneNumber", driver.getPhoneNumber(),
+                    "avatarBase64", driver.getAvatarBase64()
+                );
+            }
+            return Map.of(
+                "role", role,
+                "userId", admin.getUserId(),
+                "username", admin.getUsername(),
+                "fullName", admin.getFullName(),
+                "email", admin.getEmail(),
+                "phoneNumber", admin.getPhoneNumber(),
+                "avatarBase64", admin.getAvatarBase64()
+            );
+        }
+
+        void updateFrom(ProfileUpdateRequest request) {
+            if (role == UserRole.CUSTOMER) {
+                if (request.getFullName() != null) user.setFullName(request.getFullName().trim());
+                if (request.getEmail() != null) user.setEmail(request.getEmail().trim());
+                if (request.getPhoneNumber() != null) user.setPhoneNumber(request.getPhoneNumber().trim());
+                if (request.getAvatarBase64() != null) user.setAvatarBase64(request.getAvatarBase64().trim());
+                user.setUpdatedAt(LocalDateTime.now());
+                return;
+            }
+            if (role == UserRole.DRIVER) {
+                if (request.getFullName() != null) driver.setName(request.getFullName().trim());
+                if (request.getEmail() != null) driver.setEmail(request.getEmail().trim());
+                if (request.getPhoneNumber() != null) driver.setPhoneNumber(request.getPhoneNumber().trim());
+                if (request.getAvatarBase64() != null) driver.setAvatarBase64(request.getAvatarBase64().trim());
+                return;
+            }
+            if (request.getFullName() != null) admin.setFullName(request.getFullName().trim());
+            if (request.getEmail() != null) admin.setEmail(request.getEmail().trim());
+            if (request.getPhoneNumber() != null) admin.setPhoneNumber(request.getPhoneNumber().trim());
+            if (request.getAvatarBase64() != null) admin.setAvatarBase64(request.getAvatarBase64().trim());
+            admin.setUpdatedAt(LocalDateTime.now());
+        }
+
+        boolean matchesPassword(String currentPassword) {
+            String raw = currentPassword == null ? "" : currentPassword.trim();
+            if (role == UserRole.CUSTOMER) {
+                return passwordEncoder.matches(raw, user.getPassword());
+            }
+            if (role == UserRole.DRIVER) {
+                return passwordEncoder.matches(raw, driver.getPassword());
+            }
+            return passwordEncoder.matches(raw, admin.getPassword());
+        }
+
+        void setPassword(String encodedPassword) {
+            if (role == UserRole.CUSTOMER) {
+                user.setPassword(encodedPassword);
+                user.setUpdatedAt(LocalDateTime.now());
+                return;
+            }
+            if (role == UserRole.DRIVER) {
+                driver.setPassword(encodedPassword);
+                return;
+            }
+            admin.setPassword(encodedPassword);
+            admin.setUpdatedAt(LocalDateTime.now());
+        }
+
+        void persist() {
+            if (role == UserRole.CUSTOMER) {
+                userRepository.save(user);
+                return;
+            }
+            if (role == UserRole.DRIVER) {
+                driverRepository.save(driver);
+                return;
+            }
+            adminRepository.save(admin);
+        }
+    }
+}

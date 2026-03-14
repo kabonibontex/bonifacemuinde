@@ -42,7 +42,7 @@
                     <p>Welcome back, <span id="welcomeDriver">Driver</span></p>
                 </div>
                 <div class="user-info">
-                    <div class="user-avatar" id="driverAvatar">D</div>
+                    <div class="user-avatar is-clickable" id="driverAvatar" role="button" tabindex="0" aria-label="Open profile">D</div>
                     <button onclick="logout()" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
                 </div>
             </div>
@@ -405,6 +405,53 @@
                 <button class="btn btn-primary" onclick="confirmLocation()">Confirm Location</button>
                 <button class="btn btn-outline" onclick="closeLocationModal()">Cancel</button>
             </div>
+        </div>
+    </div>
+
+    <div id="profileModal" class="modal">
+        <div class="modal-content profile-modal">
+            <span class="modal-close" onclick="closeProfileModal()">&times;</span>
+            <h2>My Profile</h2>
+            <div class="profile-grid">
+                <div class="profile-avatar-panel">
+                    <div class="profile-avatar-preview" id="profileAvatarPreview">D</div>
+                    <input type="file" id="profileAvatarInput" accept="image/*">
+                    <button class="btn btn-outline btn-small" type="button" onclick="clearProfileAvatar()">Remove Photo</button>
+                </div>
+                <form id="profileForm" onsubmit="saveProfile(event)">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="profileFullName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="profileEmail">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" id="profilePhone">
+                    </div>
+                    <div class="profile-actions">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+            <div class="profile-divider"></div>
+            <form id="profilePasswordForm" onsubmit="changeProfilePassword(event)">
+                <div class="form-group">
+                    <label>Current Password</label>
+                    <input type="password" id="profileCurrentPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="profileNewPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <input type="password" id="profileConfirmPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Change Password</button>
+            </form>
         </div>
     </div>
 

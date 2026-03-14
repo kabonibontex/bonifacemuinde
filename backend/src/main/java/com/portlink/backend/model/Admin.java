@@ -23,10 +23,10 @@ public class Admin {
     private String email;
     private String phoneNumber;
     private String fullName;
+    private String avatarBase64;
     private boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String resetToken;
     private LocalDateTime resetTokenExpiry;
 }
-

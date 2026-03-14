@@ -278,6 +278,188 @@ const trackingService = {
   }
 };
 
+const profileService = {
+  getProfile: async () => {
+    return await api.get('/profile');
+  },
+  updateProfile: async (profileData) => {
+    return await api.put('/profile', profileData);
+  },
+  changePassword: async (passwordData) => {
+    return await api.post('/profile/password', passwordData);
+  }
+};
+
+function applyAvatarToElement(element, avatarBase64, fallbackText) {
+  if (!element) {
+    return;
+  }
+  const fallback = String(fallbackText || '').trim();
+  if (avatarBase64) {
+    element.style.backgroundImage = `url('${avatarBase64}')`;
+    element.classList.add('has-image');
+    element.textContent = '';
+    return;
+  }
+  element.style.backgroundImage = '';
+  element.classList.remove('has-image');
+  element.textContent = fallback ? fallback.charAt(0).toUpperCase() : '';
+}
+
+function updateStoredUser(patch) {
+  try {
+    const user = api.getCurrentUser();
+    if (!user) {
+      return null;
+    }
+    const updated = { ...user, ...patch };
+    localStorage.setItem('user', JSON.stringify(updated));
+    return updated;
+  } catch (error) {
+    return null;
+  }
+}
+
+function ensureTableEmptyState(table) {
+  const tbody = table.tBodies[0];
+  if (!tbody || tbody.querySelector('.table-search-empty')) {
+    return;
+  }
+
+  const emptyRow = document.createElement('tr');
+  emptyRow.className = 'table-search-empty';
+  emptyRow.style.display = 'none';
+
+  const cell = document.createElement('td');
+  const headerRow = table.tHead && table.tHead.rows[0];
+  const columnCount = headerRow ? headerRow.cells.length : 1;
+  cell.colSpan = columnCount;
+  cell.className = 'text-center';
+  cell.textContent = 'No matching records';
+
+  emptyRow.appendChild(cell);
+  tbody.appendChild(emptyRow);
+}
+
+function filterTableRows(table, query) {
+  const tbody = table.tBodies[0];
+  if (!tbody) {
+    return;
+  }
+
+  ensureTableEmptyState(table);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  let matches = 0;
+
+  Array.from(tbody.rows).forEach((row) => {
+    if (row.classList.contains('table-search-empty')) {
+      return;
+    }
+    const rowText = row.textContent ? row.textContent.toLowerCase() : '';
+    const isMatch = !normalizedQuery || rowText.includes(normalizedQuery);
+    row.style.display = isMatch ? '' : 'none';
+    if (isMatch) {
+      matches += 1;
+    }
+  });
+
+  const emptyState = tbody.querySelector('.table-search-empty');
+  if (!emptyState) {
+    return;
+  }
+
+  emptyState.style.display = matches === 0 ? '' : 'none';
+}
+
+function ensureTableSearch(table) {
+  if (!table || table.dataset.searchReady === 'true') {
+    return;
+  }
+
+  const wrapper = table.closest('.table-responsive');
+  if (!wrapper) {
+    return;
+  }
+
+  const search = document.createElement('div');
+  search.className = 'table-search';
+
+  const label = document.createElement('label');
+  label.className = 'table-search-label';
+
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.className = 'table-search-input';
+  input.placeholder = 'Search this list...';
+  input.setAttribute('aria-label', `Search ${table.id || 'table'}`);
+
+  label.appendChild(input);
+  search.appendChild(label);
+  wrapper.insertBefore(search, table);
+
+  table.dataset.searchReady = 'true';
+
+  ensureTableEmptyState(table);
+
+  const runFilter = () => filterTableRows(table, input.value || '');
+  input.addEventListener('input', runFilter);
+
+  if (tbody) {
+    const observer = new MutationObserver(() => {
+      runFilter();
+    });
+    observer.observe(tbody, { childList: true, subtree: true });
+  }
+
+  runFilter();
+}
+
+function setupTableSearch(root = document) {
+  root.querySelectorAll('.table-responsive table').forEach((table) => {
+    ensureTableSearch(table);
+  });
+}
+
+let tableSearchObserverStarted = false;
+function startTableSearchObserver() {
+  if (tableSearchObserverStarted || !document.body) {
+    return;
+  }
+
+  tableSearchObserverStarted = true;
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) {
+          return;
+        }
+        if (node.matches && node.matches('.table-responsive table')) {
+          ensureTableSearch(node);
+          return;
+        }
+        if (node.querySelectorAll) {
+          node.querySelectorAll('.table-responsive table').forEach((table) => {
+            ensureTableSearch(table);
+          });
+        }
+      });
+    });
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    setupTableSearch();
+    startTableSearchObserver();
+  });
+} else {
+  setupTableSearch();
+  startTableSearchObserver();
+}
+
 
 
 

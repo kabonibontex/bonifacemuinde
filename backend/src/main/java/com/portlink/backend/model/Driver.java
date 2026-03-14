@@ -23,6 +23,7 @@ public class Driver {
     private String phoneNumber;
     private String licenseNumber;
     private String email;
+    private String avatarBase64;
     private String assignedTruckId;
     private DriverStatus status;
     private double totalEarned;
