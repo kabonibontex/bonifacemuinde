@@ -216,6 +216,7 @@ public class ProfileController {
                     "fullName", driver.getName(),
                     "email", driver.getEmail(),
                     "phoneNumber", driver.getPhoneNumber(),
+                    "licenseNumber", driver.getLicenseNumber(),
                     "avatarBase64", driver.getAvatarBase64()
                 );
             }

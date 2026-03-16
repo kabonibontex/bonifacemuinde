@@ -19,6 +19,10 @@ public class ShipmentResponse {
     private String driverName;
     private String driverPhoneNumber;
     private String truckPlateNumber;
+    private String truckOwnerCompany;
+    private String driverLicenseNumber;
+    private String customerName;
+    private String customerPhoneNumber;
     private ShipmentStatus status;
     private double distance;
     private double cost;

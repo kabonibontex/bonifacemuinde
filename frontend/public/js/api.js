@@ -29,10 +29,20 @@ function getApiBaseUrls() {
       return [
         'http://localhost:8080/api',
         'http://localhost:8081/api',
-        normalizeBaseUrl(configured)
+        'http://127.0.0.1:8080/api',
+        'http://127.0.0.1:8081/api'
       ];
     }
     return [normalizeBaseUrl(configured)];
+  }
+
+  if (isLocal) {
+    return [
+      'http://localhost:8080/api',
+      'http://localhost:8081/api',
+      'http://127.0.0.1:8080/api',
+      'http://127.0.0.1:8081/api'
+    ];
   }
 
   const defaults = [];
@@ -44,10 +54,6 @@ function getApiBaseUrls() {
 
   defaults.push(`${window.location.origin}/api`);
   defaults.push('https://portlink-backend-qfmb.onrender.com/api');
-
-  if (isLocal) {
-    defaults.unshift('http://localhost:8080/api', 'http://localhost:8081/api');
-  }
 
   return [...new Set(defaults.map(normalizeBaseUrl).filter(Boolean))];
 }
@@ -75,9 +81,11 @@ const api = {
     }
     
     let lastNetworkError = null;
+    const attemptedUrls = [];
 
     for (const baseUrl of API_BASE_URLS) {
       const url = `${baseUrl}${endpoint}`;
+      attemptedUrls.push(url);
       try {
         const config = {
           method,
@@ -123,7 +131,8 @@ const api = {
     }
 
     if (lastNetworkError) {
-      return Promise.reject(new Error('Server not found. Start backend locally or set API_BASE_URL.'));
+      const attempts = attemptedUrls.length ? ` Tried: ${attemptedUrls.join(', ')}` : '';
+      return Promise.reject(new Error(`Server not found. Start backend locally or set API_BASE_URL.${attempts}`));
     }
 
     return Promise.reject(new Error('Request failed'));

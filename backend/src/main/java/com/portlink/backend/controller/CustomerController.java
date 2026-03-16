@@ -120,11 +120,20 @@ public class CustomerController {
         if (driver != null) {
             response.setDriverName(driver.getName());
             response.setDriverPhoneNumber(driver.getPhoneNumber());
+            response.setDriverLicenseNumber(driver.getLicenseNumber());
         }
         if (shipment.getTruckId() != null && !shipment.getTruckId().isBlank()) {
             Truck truck = truckRepository.findByTruckId(shipment.getTruckId()).orElse(null);
             if (truck != null) {
                 response.setTruckPlateNumber(truck.getPlateNumber());
+                response.setTruckOwnerCompany(truck.getOwnerCompany());
+            }
+        }
+        if (shipment.getCustomerId() != null && !shipment.getCustomerId().isBlank()) {
+            User customer = userRepository.findByUserId(shipment.getCustomerId()).orElse(null);
+            if (customer != null) {
+                response.setCustomerName(customer.getFullName());
+                response.setCustomerPhoneNumber(customer.getPhoneNumber());
             }
         }
         response.setStatus(shipment.getStatus());

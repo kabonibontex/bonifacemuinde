@@ -1,5 +1,5 @@
 let driverPageInitialized = false;
-const DRIVER_SECTIONS = ['dashboard', 'statistics', 'shipments', 'checkout', 'updates', 'gps', 'unlock', 'payments'];
+const DRIVER_SECTIONS = ['dashboard', 'statistics', 'shipments', 'checkout', 'updates', 'gps', 'unlock', 'payments', 'receipt'];
 let activeShipmentsForUpdate = [];
 let gpsShipments = [];
 let autoLocationIntervalId = null;
@@ -7,6 +7,9 @@ let currentActiveShipmentId = null;
 let unlockCodeHideTimeoutId = null;
 let pendingGpsEtaShipmentId = null;
 let pendingGpsEtaBaseTime = null;
+let driverReceiptShipmentsCache = [];
+let driverReceiptData = null;
+let driverProfileCache = null;
 const driverCharts = {
     bar: null,
     line: null,
@@ -180,6 +183,7 @@ function initializeDriverPage() {
     // Load driver data
     loadDriverData();
     setupProfileModal();
+    setupDriverReceiptSection();
     const currentSection = getDriverSectionFromPath();
     showSection(currentSection);
     loadSectionData(currentSection);
@@ -414,6 +418,9 @@ window.closeProfileModal = closeProfileModal;
 window.clearProfileAvatar = clearProfileAvatar;
 window.saveProfile = saveProfile;
 window.changeProfilePassword = changeProfilePassword;
+window.loadDriverReceiptDetails = loadDriverReceiptDetails;
+window.printDriverReceipt = printDriverReceipt;
+window.downloadDriverReceipt = downloadDriverReceipt;
 
 // Show different sections
 function showSection(section) {
@@ -467,7 +474,391 @@ function loadSectionData(section) {
         case 'payments':
             loadPaymentHistory();
             break;
+        case 'receipt':
+            loadDriverReceiptShipments();
+            break;
     }
+}
+
+function setupDriverReceiptSection(retryCount = 0) {
+    const select = document.getElementById('driverReceiptShipmentSelect');
+    if (!select) {
+        if (retryCount < 5) {
+            setTimeout(() => setupDriverReceiptSection(retryCount + 1), 200);
+        }
+        return;
+    }
+
+    if (select.dataset.receiptReady === 'true') {
+        return;
+    }
+    select.dataset.receiptReady = 'true';
+
+    select.addEventListener('change', () => {
+        if (select.value) {
+            loadDriverReceiptDetails();
+        } else {
+            resetDriverReceiptPreview();
+        }
+    });
+}
+
+async function loadDriverReceiptShipments() {
+    const select = document.getElementById('driverReceiptShipmentSelect');
+    if (!select) return;
+    const user = api.getCurrentUser();
+    if (!user) return;
+
+    try {
+        const response = await api.get(`/driver/shipments?driverId=${user.userId}`);
+        const shipments = responsePayload(response) || [];
+        driverReceiptShipmentsCache = shipments;
+
+        if (!Array.isArray(shipments) || shipments.length === 0) {
+            select.innerHTML = '<option value="">No shipments available</option>';
+            resetDriverReceiptPreview('No shipments found for your account.');
+            return;
+        }
+
+        const currentValue = select.value;
+        const sorted = [...shipments].sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
+
+        select.innerHTML = '<option value="">Select a shipment</option>' + sorted.map((shipment) => `
+            <option value="${shipment.shipmentId}">
+                ${shipment.shipmentId} - ${shipment.originPort} to ${shipment.destinationPort}
+            </option>
+        `).join('');
+
+        if (currentValue) {
+            select.value = currentValue;
+        }
+    } catch (error) {
+        select.innerHTML = '<option value="">Failed to load shipments</option>';
+        resetDriverReceiptPreview('Unable to load shipments for receipts.');
+    }
+}
+
+function resetDriverReceiptPreview(message = 'Select a shipment to view its receipt.') {
+    driverReceiptData = null;
+    updateDriverReceiptStatus(message, false);
+    updateDriverReceiptFields({
+        shipmentId: '-',
+        driverName: '-',
+        driverPhone: '-',
+        licenseNumber: '-',
+        truckPlate: '-',
+        ownerCompany: '-',
+        customerName: '-',
+        customerPhone: '-',
+        paymentId: '-',
+        timePaid: '-',
+        originPort: '-',
+        destinationPort: '-'
+    });
+    updateDriverReceiptActions(false);
+}
+
+function updateDriverReceiptFields(data) {
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = value;
+        }
+    };
+
+    setText('driverReceiptShipmentId', data.shipmentId);
+    setText('driverReceiptDriverName', data.driverName);
+    setText('driverReceiptDriverPhone', data.driverPhone);
+    setText('driverReceiptLicense', data.licenseNumber);
+    setText('driverReceiptTruckPlate', data.truckPlate);
+    setText('driverReceiptOwnerCompany', data.ownerCompany);
+    setText('driverReceiptCustomerName', data.customerName);
+    setText('driverReceiptCustomerPhone', data.customerPhone);
+    setText('driverReceiptPaymentId', data.paymentId);
+    setText('driverReceiptTimePaid', data.timePaid);
+    setText('driverReceiptOriginPort', data.originPort);
+    setText('driverReceiptDestinationPort', data.destinationPort);
+}
+
+function updateDriverReceiptStatus(message, ready) {
+    const status = document.getElementById('driverReceiptStatus');
+    const badge = document.getElementById('driverReceiptBadge');
+    if (status) {
+        status.textContent = message;
+    }
+    if (badge) {
+        badge.textContent = ready ? 'Ready' : 'Pending';
+        badge.classList.toggle('is-ready', !!ready);
+    }
+}
+
+function updateDriverReceiptActions(isReady) {
+    const printBtn = document.getElementById('driverReceiptPrintBtn');
+    const downloadBtn = document.getElementById('driverReceiptDownloadBtn');
+    if (printBtn) printBtn.disabled = !isReady;
+    if (downloadBtn) downloadBtn.disabled = !isReady;
+}
+
+function formatReceiptDateTime(rawDate) {
+    if (!rawDate) return '-';
+    const date = new Date(rawDate);
+    if (Number.isNaN(date.getTime())) return '-';
+
+    const pad = (value) => String(value).padStart(2, '0');
+    const yyyy = date.getFullYear();
+    const mm = pad(date.getMonth() + 1);
+    const dd = pad(date.getDate());
+    const hh = pad(date.getHours());
+    const min = pad(date.getMinutes());
+    const sec = pad(date.getSeconds());
+    return `${yyyy}-${mm}-${dd}, T ${hh}:${min}:${sec}`;
+}
+
+function normalizePaymentStatus(rawStatus) {
+    const value = String(rawStatus || '').toUpperCase();
+    if (value === 'COMPLETED' || value === 'PAID') return 'PAID';
+    if (value === 'FAILED') return 'FAILED';
+    return 'PENDING';
+}
+
+function resolvePaymentId(payment) {
+    return payment?.paymentId || payment?.mpesaReceiptNumber || payment?.checkoutRequestId || payment?.id || '-';
+}
+
+async function getDriverProfile() {
+    if (driverProfileCache) {
+        return driverProfileCache;
+    }
+    try {
+        const response = await profileService.getProfile();
+        const data = response && response.success ? response.data : null;
+        driverProfileCache = data || api.getCurrentUser() || {};
+        return driverProfileCache;
+    } catch (error) {
+        driverProfileCache = api.getCurrentUser() || {};
+        return driverProfileCache;
+    }
+}
+
+async function loadDriverReceiptDetails() {
+    const select = document.getElementById('driverReceiptShipmentSelect');
+    if (!select) return;
+    const shipmentId = select.value;
+    if (!shipmentId) {
+        resetDriverReceiptPreview();
+        return;
+    }
+
+    try {
+        const shipmentResponse = await api.get(`/shipments/${shipmentId}`);
+        const shipment = responsePayload(shipmentResponse);
+        if (!shipment) {
+            resetDriverReceiptPreview('Shipment not found. Please select another shipment.');
+            return;
+        }
+
+        let payment = null;
+        try {
+            const paymentResponse = await api.get(`/payments/shipment/${shipmentId}`);
+            if (paymentResponse?.success && paymentResponse.data) {
+                payment = paymentResponse.data;
+            }
+        } catch (_) {
+            payment = null;
+        }
+
+        const profile = await getDriverProfile();
+        const paymentStatus = normalizePaymentStatus(payment?.status);
+        const paymentReady = shipment.paymentConfirmed || paymentStatus === 'PAID';
+        const receiptData = {
+            shipmentId: shipment.shipmentId || '-',
+            driverName: profile.fullName || shipment.driverName || 'Driver',
+            driverPhone: profile.phoneNumber || shipment.driverPhoneNumber || '-',
+            licenseNumber: profile.licenseNumber || shipment.driverLicenseNumber || '-',
+            truckPlate: shipment.truckPlateNumber || '-',
+            ownerCompany: shipment.truckOwnerCompany || '-',
+            customerName: shipment.customerName || '-',
+            customerPhone: shipment.customerPhoneNumber || '-',
+            paymentId: resolvePaymentId(payment),
+            timePaid: formatReceiptDateTime(payment?.paymentDate),
+            originPort: shipment.originPort || '-',
+            destinationPort: shipment.destinationPort || '-',
+            ready: paymentReady
+        };
+
+        driverReceiptData = receiptData;
+        updateDriverReceiptFields(receiptData);
+        updateDriverReceiptActions(receiptData.ready);
+
+        if (receiptData.ready) {
+            updateDriverReceiptStatus('Receipt ready for print or download.', true);
+        } else {
+            updateDriverReceiptStatus('Receipt will be available once payment is confirmed.', false);
+        }
+    } catch (error) {
+        resetDriverReceiptPreview('Failed to load receipt details.');
+    }
+}
+
+function escapeReceiptHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function buildDriverReceiptDocument(data) {
+    const safe = (value) => escapeReceiptHtml(value);
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt ${safe(data.shipmentId)}</title>
+  <style>
+    body { font-family: "Courier New", Courier, monospace; margin: 24px; color: #111827; }
+    .receipt { border: 1px solid #e5e7eb; padding: 24px; border-radius: 12px; max-width: 800px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #6b7280; margin: 0 0 6px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #10b981; color: white; }
+    .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+    .list li span { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+    .list li strong { font-size: 15px; }
+    .footer { margin-top: 24px; font-size: 12px; color: #6b7280; text-align: center; }
+    @media print { body { margin: 0; } .receipt { border: none; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="header">
+      <div>
+        <p class="label">Shipment Receipt</p>
+        <h2>${safe(data.shipmentId)}</h2>
+      </div>
+      <div class="badge">Payment Confirmed</div>
+    </div>
+    <ul class="list">
+      <li><span>Driver Name</span><strong>${safe(data.driverName)}</strong></li>
+      <li><span>Driver Phone No</span><strong>${safe(data.driverPhone)}</strong></li>
+      <li><span>Driver Licence No</span><strong>${safe(data.licenseNumber)}</strong></li>
+      <li><span>Truck Plate No</span><strong>${safe(data.truckPlate)}</strong></li>
+      <li><span>Owner Company</span><strong>${safe(data.ownerCompany)}</strong></li>
+      <li><span>Customer Name</span><strong>${safe(data.customerName)}</strong></li>
+      <li><span>Customer Phone No</span><strong>${safe(data.customerPhone)}</strong></li>
+      <li><span>Payment ID</span><strong>${safe(data.paymentId)}</strong></li>
+      <li><span>Time Paid</span><strong>${safe(data.timePaid)}</strong></li>
+      <li><span>Origin Port</span><strong>${safe(data.originPort)}</strong></li>
+      <li><span>Destination Port</span><strong>${safe(data.destinationPort)}</strong></li>
+    </ul>
+    <div class="footer">PortLink Shipment Receipt</div>
+  </div>
+</body>
+</html>`;
+}
+
+function printDriverReceipt() {
+    if (!driverReceiptData?.ready) {
+        showToast('Receipt is not available yet.', 'warning');
+        return;
+    }
+
+    const html = buildDriverReceiptDocument(driverReceiptData);
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        showToast('Popup blocked. Allow popups to print.', 'warning');
+        return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.onload = () => {
+        printWindow.print();
+    };
+}
+
+function loadJsPdf() {
+    if (window.jspdf?.jsPDF) {
+        return Promise.resolve();
+    }
+
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Failed to load PDF library'));
+        document.head.appendChild(script);
+    });
+}
+
+async function generateDriverReceiptPdf(data) {
+    await loadJsPdf();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(12);
+
+    const marginX = 48;
+    let currentY = 60;
+    const lineGap = 18;
+
+    doc.setFontSize(16);
+    doc.text(`Receipt: ${data.shipmentId}`, marginX, currentY);
+    currentY += lineGap + 8;
+
+    doc.setFontSize(12);
+    const lines = [
+        ['Driver Name', data.driverName],
+        ['Driver Phone No', data.driverPhone],
+        ['Driver Licence No', data.licenseNumber],
+        ['Truck Plate No', data.truckPlate],
+        ['Owner Company', data.ownerCompany],
+        ['Customer Name', data.customerName],
+        ['Customer Phone No', data.customerPhone],
+        ['Payment ID', data.paymentId],
+        ['Time Paid', data.timePaid],
+        ['Origin Port', data.originPort],
+        ['Destination Port', data.destinationPort]
+    ];
+
+    const maxWidth = 520;
+    lines.forEach(([label, value]) => {
+        const labelText = `${label}:`;
+        const valueText = value || '-';
+        doc.text(labelText, marginX, currentY);
+        currentY += lineGap;
+        const wrapped = doc.splitTextToSize(String(valueText), maxWidth);
+        wrapped.forEach((line) => {
+            doc.text(line, marginX + 14, currentY);
+            currentY += lineGap;
+        });
+        currentY += 4;
+        if (currentY > 760) {
+            doc.addPage();
+            currentY = 60;
+        }
+    });
+
+    doc.save(`receipt_${data.shipmentId || 'shipment'}.pdf`);
+}
+
+function downloadDriverReceipt() {
+    if (!driverReceiptData?.ready) {
+        showToast('Receipt is not available yet.', 'warning');
+        return;
+    }
+
+    generateDriverReceiptPdf(driverReceiptData).catch((error) => {
+        console.error('Failed to generate receipt PDF', error);
+        showToast('Failed to download PDF receipt.', 'error');
+    });
 }
 
 async function getDriverStatsData() {

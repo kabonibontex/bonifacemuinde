@@ -11,10 +11,12 @@ import com.portlink.backend.model.ShipmentStatus;
 import com.portlink.backend.model.Driver;
 import com.portlink.backend.model.Truck;
 import com.portlink.backend.model.Admin;
+import com.portlink.backend.model.User;
 import com.portlink.backend.repository.AdminRepository;
 import com.portlink.backend.repository.DriverRepository;
 import com.portlink.backend.repository.ShipmentRepository;
 import com.portlink.backend.repository.TruckRepository;
+import com.portlink.backend.repository.UserRepository;
 import com.portlink.backend.service.ShipmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,7 @@ public class ShipmentController {
     private final DriverRepository driverRepository;
     private final TruckRepository truckRepository;
     private final AdminRepository adminRepository;
+    private final UserRepository userRepository;
 
     @PostMapping
     public ResponseEntity<?> createShipment(@Valid @RequestBody ShipmentRequest request,
@@ -175,11 +178,20 @@ public class ShipmentController {
         if (driver != null) {
             response.setDriverName(driver.getName());
             response.setDriverPhoneNumber(driver.getPhoneNumber());
+            response.setDriverLicenseNumber(driver.getLicenseNumber());
         }
         if (shipment.getTruckId() != null && !shipment.getTruckId().isBlank()) {
             Truck truck = truckRepository.findByTruckId(shipment.getTruckId()).orElse(null);
             if (truck != null) {
                 response.setTruckPlateNumber(truck.getPlateNumber());
+                response.setTruckOwnerCompany(truck.getOwnerCompany());
+            }
+        }
+        if (shipment.getCustomerId() != null && !shipment.getCustomerId().isBlank()) {
+            User customer = userRepository.findByUserId(shipment.getCustomerId()).orElse(null);
+            if (customer != null) {
+                response.setCustomerName(customer.getFullName());
+                response.setCustomerPhoneNumber(customer.getPhoneNumber());
             }
         }
         response.setStatus(shipment.getStatus());

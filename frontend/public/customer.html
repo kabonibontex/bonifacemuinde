@@ -24,6 +24,7 @@
                 <li><a href="?section=payments" data-section="payments" onclick="return navigateToSection('payments')"><i class="fas fa-credit-card"></i> Make Payment</a></li>
                 <li><a href="?section=track" data-section="track" onclick="return navigateToSection('track')"><i class="fas fa-map-marker-alt"></i> Track Shipment</a></li>
                 <li><a href="?section=history" data-section="history" onclick="return navigateToSection('history')"><i class="fas fa-history"></i> Shipment History</a></li>
+                <li><a href="?section=receipt" data-section="receipt" onclick="return navigateToSection('receipt')"><i class="fas fa-receipt"></i> Print Receipt</a></li>
             </ul>
         </aside>
         <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
@@ -352,6 +353,101 @@
                             <tr><td colspan="7" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- Print Receipt Section -->
+            <div id="receipt-section" class="dashboard-section">
+                <div class="section-header">
+                    <h2>Print Receipt</h2>
+                    <button class="btn btn-outline section-exit-btn" type="button" onclick="navigateToSection('dashboard')">
+                        Back to Dashboard
+                    </button>
+                </div>
+
+                <div class="receipt-panel">
+                    <div class="receipt-controls">
+                        <div class="form-group">
+                            <label for="receiptShipmentSelect">Select Shipment</label>
+                            <select id="receiptShipmentSelect">
+                                <option value="">Loading shipments...</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" type="button" onclick="loadReceiptDetails()">
+                            Load Receipt
+                        </button>
+                    </div>
+
+                    <div id="receiptStatus" class="receipt-status">
+                        Select a shipment to view its receipt.
+                    </div>
+
+                    <div id="receiptPreview" class="receipt-preview">
+                        <div class="receipt-card" id="receiptCard">
+                            <div class="receipt-header">
+                                <div>
+                                    <p class="receipt-label">Receipt For Shipment</p>
+                                    <h3 id="receiptShipmentId">-</h3>
+                                </div>
+                                <div class="receipt-badge" id="receiptEligibilityBadge">Pending</div>
+                            </div>
+                            <ul class="receipt-list">
+                                <li>
+                                    <span>Customer Name</span>
+                                    <strong id="receiptCustomerName">-</strong>
+                                </li>
+                                <li>
+                                    <span>Customer Phone</span>
+                                    <strong id="receiptCustomerPhone">-</strong>
+                                </li>
+                                <li>
+                                    <span>Customer Email</span>
+                                    <strong id="receiptCustomerEmail">-</strong>
+                                </li>
+                                <li>
+                                    <span>Amount Paid</span>
+                                    <strong id="receiptAmountPaid">-</strong>
+                                </li>
+                                <li>
+                                    <span>Payment ID</span>
+                                    <strong id="receiptPaymentId">-</strong>
+                                </li>
+                                <li>
+                                    <span>Time Paid</span>
+                                    <strong id="receiptTimePaid">-</strong>
+                                </li>
+                                <li>
+                                    <span>Origin Port</span>
+                                    <strong id="receiptOriginPort">-</strong>
+                                </li>
+                                <li>
+                                    <span>Destination Port</span>
+                                    <strong id="receiptDestinationPort">-</strong>
+                                </li>
+                                <li>
+                                    <span>Driver Name</span>
+                                    <strong id="receiptDriverName">-</strong>
+                                </li>
+                                <li>
+                                    <span>Driver Phone</span>
+                                    <strong id="receiptDriverPhone">-</strong>
+                                </li>
+                                <li>
+                                    <span>Truck Plate No</span>
+                                    <strong id="receiptTruckPlate">-</strong>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="receipt-actions">
+                        <button id="receiptPrintBtn" class="btn btn-outline" type="button" onclick="printReceipt()" disabled>
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                        <button id="receiptDownloadBtn" class="btn btn-success" type="button" onclick="downloadReceipt()" disabled>
+                            <i class="fas fa-download"></i> Download Receipt
+                        </button>
+                    </div>
                 </div>
             </div>
         </main>
