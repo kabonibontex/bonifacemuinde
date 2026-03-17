@@ -44,14 +44,29 @@ public class AuthController {
     
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
-        authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(
-                loginRequest.getUsername(),
-                loginRequest.getPassword()
-            )
-        );
+        try {
+            authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                    loginRequest.getUsername(),
+                    loginRequest.getPassword()
+                )
+            );
+        } catch (Exception ex) {
+            return ResponseEntity.status(401).body(Map.of(
+                "success", false,
+                "message", "Invalid UserName/ Password"
+            ));
+        }
 
-        Map<String, Object> response = buildLoginResponse(loginRequest.getUsername());
+        Map<String, Object> response;
+        try {
+            response = buildLoginResponse(loginRequest.getUsername());
+        } catch (Exception ex) {
+            return ResponseEntity.status(401).body(Map.of(
+                "success", false,
+                "message", "Invalid UserName/ Password"
+            ));
+        }
         UserRole actualRole = parseRole(String.valueOf(response.get("role")));
         UserRole selectedRole = parseRole(loginRequest.getRole());
         if (selectedRole != null && actualRole != selectedRole) {
