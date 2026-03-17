@@ -17,6 +17,9 @@ public class FailedEmailNotification {
     @Indexed(unique = true)
     private String notificationId;
 
+    @Indexed
+    private String dedupeKey;
+
     private String channel;
     private String toEmail;
     private String subject;
@@ -31,6 +34,7 @@ public class FailedEmailNotification {
     private LocalDateTime createdAt;
     private LocalDateTime lastTriedAt;
     private LocalDateTime sentAt;
+    private LocalDateTime updatedAt;
 
     public static FailedEmailNotification create(String channel,
                                                  String toEmail,
@@ -40,9 +44,11 @@ public class FailedEmailNotification {
                                                  String shipmentId,
                                                  String driverId,
                                                  String customerId,
-                                                 String lastError) {
+                                                 String lastError,
+                                                 String dedupeKey) {
         FailedEmailNotification item = new FailedEmailNotification();
         item.setNotificationId("EML-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        item.setDedupeKey(dedupeKey);
         item.setChannel(channel);
         item.setToEmail(toEmail);
         item.setSubject(subject);
@@ -55,7 +61,7 @@ public class FailedEmailNotification {
         item.setLastError(lastError);
         item.setRetryCount(0);
         item.setCreatedAt(LocalDateTime.now());
+        item.setUpdatedAt(LocalDateTime.now());
         return item;
     }
 }
-

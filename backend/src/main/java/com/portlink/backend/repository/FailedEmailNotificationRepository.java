@@ -13,5 +13,5 @@ public interface FailedEmailNotificationRepository extends MongoRepository<Faile
     List<FailedEmailNotification> findAllByOrderByCreatedAtDesc();
     List<FailedEmailNotification> findByStatusOrderByCreatedAtDesc(EmailNotificationStatus status);
     Optional<FailedEmailNotification> findByNotificationId(String notificationId);
+    Optional<FailedEmailNotification> findByDedupeKey(String dedupeKey);
 }
-

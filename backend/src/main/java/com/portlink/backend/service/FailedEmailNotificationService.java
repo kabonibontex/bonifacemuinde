@@ -31,16 +31,42 @@ public class FailedEmailNotificationService {
                                                            String driverId,
                                                            String customerId,
                                                            String errorMessage) {
+        String normalizedChannel = safe(channel);
+        String normalizedTo = safe(toEmail);
+        String normalizedSubject = safe(subject);
+        String normalizedShipmentId = safe(shipmentId);
+        String normalizedDriverId = safe(driverId);
+        String normalizedCustomerId = safe(customerId);
+        String dedupeKey = buildDedupeKey(
+                normalizedChannel,
+                normalizedTo,
+                normalizedSubject,
+                normalizedShipmentId,
+                normalizedDriverId,
+                normalizedCustomerId
+        );
+
+        FailedEmailNotification existing = repository.findByDedupeKey(dedupeKey).orElse(null);
+        if (existing != null) {
+            existing.setStatus(EmailNotificationStatus.FAILED);
+            existing.setLastError(safe(errorMessage));
+            existing.setLastTriedAt(LocalDateTime.now());
+            existing.setRetryCount(Math.max(0, existing.getRetryCount()) + 1);
+            existing.setUpdatedAt(LocalDateTime.now());
+            return repository.save(existing);
+        }
+
         FailedEmailNotification item = FailedEmailNotification.create(
-                safe(channel),
-                safe(toEmail),
-                safe(subject),
+                normalizedChannel,
+                normalizedTo,
+                normalizedSubject,
                 safe(body),
                 safe(replyToEmail),
-                safe(shipmentId),
-                safe(driverId),
-                safe(customerId),
-                safe(errorMessage)
+                normalizedShipmentId,
+                normalizedDriverId,
+                normalizedCustomerId,
+                safe(errorMessage),
+                dedupeKey
         );
         return repository.save(item);
     }
@@ -70,6 +96,7 @@ public class FailedEmailNotificationService {
     private FailedEmailNotification resend(FailedEmailNotification item) {
         item.setLastTriedAt(LocalDateTime.now());
         item.setRetryCount(Math.max(0, item.getRetryCount()) + 1);
+        item.setUpdatedAt(LocalDateTime.now());
 
         try {
             SimpleMailMessage mail = new SimpleMailMessage();
@@ -94,6 +121,33 @@ public class FailedEmailNotificationService {
         return repository.save(item);
     }
 
+    private String buildDedupeKey(String channel,
+                                  String toEmail,
+                                  String subject,
+                                  String shipmentId,
+                                  String driverId,
+                                  String customerId) {
+        return String.join("|",
+                normalizeKey(channel),
+                normalizeKey(toEmail),
+                normalizeKey(subject),
+                normalizeKey(shipmentId),
+                normalizeKey(driverId),
+                normalizeKey(customerId)
+        );
+    }
+
+    private String normalizeKey(String value) {
+        if (value == null) {
+            return "-";
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return "-";
+        }
+        return trimmed.toLowerCase();
+    }
+
     private String safe(String value) {
         if (value == null || value.isBlank()) {
             return "-";
@@ -101,4 +155,3 @@ public class FailedEmailNotificationService {
         return value.trim();
     }
 }
-

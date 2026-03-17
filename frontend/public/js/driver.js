@@ -349,7 +349,6 @@ async function loadProfileDetails() {
 async function saveProfile(event) {
     event.preventDefault();
     const payload = {
-        fullName: document.getElementById('profileFullName').value.trim(),
         email: document.getElementById('profileEmail').value.trim(),
         phoneNumber: document.getElementById('profilePhone').value.trim(),
         avatarBase64: profileAvatarBase64 || ''
@@ -362,21 +361,23 @@ async function saveProfile(event) {
         const resolvedProfile = responseData || payload;
         if (success) {
             const updated = updateStoredUser({
-                fullName: resolvedProfile.fullName ?? payload.fullName,
+                fullName: resolvedProfile.fullName,
                 email: resolvedProfile.email ?? payload.email,
                 phoneNumber: resolvedProfile.phoneNumber ?? payload.phoneNumber,
                 avatarBase64: resolvedProfile.avatarBase64 ?? payload.avatarBase64
             });
             if (updated) {
-                document.getElementById('driverName').textContent = updated.fullName || 'Driver';
-                document.getElementById('welcomeDriver').textContent = updated.fullName || 'Driver';
-                applyAvatarToElement(document.getElementById('driverAvatar'), updated.avatarBase64, updated.fullName);
+                const displayName = updated.fullName || 'Driver';
+                document.getElementById('driverName').textContent = displayName;
+                document.getElementById('welcomeDriver').textContent = displayName;
+                applyAvatarToElement(document.getElementById('driverAvatar'), updated.avatarBase64, displayName);
             }
             applyAvatarToElement(
                 document.getElementById('profileAvatarPreview'),
                 resolvedProfile.avatarBase64 ?? payload.avatarBase64,
-                resolvedProfile.fullName ?? payload.fullName
+                resolvedProfile.fullName
             );
+            driverProfileCache = null;
             showToast('Profile updated successfully', 'success');
         } else {
             showToast(response?.message || 'Failed to update profile', 'error');
@@ -418,6 +419,7 @@ window.closeProfileModal = closeProfileModal;
 window.clearProfileAvatar = clearProfileAvatar;
 window.saveProfile = saveProfile;
 window.changeProfilePassword = changeProfilePassword;
+
 window.loadDriverReceiptDetails = loadDriverReceiptDetails;
 window.printDriverReceipt = printDriverReceipt;
 window.downloadDriverReceipt = downloadDriverReceipt;

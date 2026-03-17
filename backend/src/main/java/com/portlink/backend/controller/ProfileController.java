@@ -58,6 +58,9 @@ public class ProfileController {
             return ResponseEntity.badRequest().body(ApiResponse.error("Profile data is required"));
         }
 
+        if (context.role != UserRole.ADMIN) {
+            request.setFullName(null);
+        }
         context.updateFrom(request);
         context.persist();
         return ResponseEntity.ok(ApiResponse.success("Profile updated", context.toResponse()));
@@ -129,7 +132,13 @@ public class ProfileController {
     }
 
     private UserRole getRole(Authentication authentication) {
+        if (authentication == null || authentication.getAuthorities() == null) {
+            return null;
+        }
         for (GrantedAuthority authority : authentication.getAuthorities()) {
+            if (authority == null) {
+                continue;
+            }
             String value = authority.getAuthority();
             if ("ROLE_ADMIN".equalsIgnoreCase(value)) {
                 return UserRole.ADMIN;
@@ -197,38 +206,34 @@ public class ProfileController {
         }
 
         Map<String, Object> toResponse() {
+            Map<String, Object> response = new java.util.HashMap<>();
+            response.put("role", role);
             if (role == UserRole.CUSTOMER) {
-                return Map.of(
-                    "role", role,
-                    "userId", user.getUserId(),
-                    "username", user.getUsername(),
-                    "fullName", user.getFullName(),
-                    "email", user.getEmail(),
-                    "phoneNumber", user.getPhoneNumber(),
-                    "avatarBase64", user.getAvatarBase64()
-                );
+                response.put("userId", user.getUserId());
+                response.put("username", user.getUsername());
+                response.put("fullName", user.getFullName());
+                response.put("email", user.getEmail());
+                response.put("phoneNumber", user.getPhoneNumber());
+                response.put("avatarBase64", user.getAvatarBase64());
+                return response;
             }
             if (role == UserRole.DRIVER) {
-                return Map.of(
-                    "role", role,
-                    "userId", driver.getDriverId(),
-                    "username", driver.getUsername(),
-                    "fullName", driver.getName(),
-                    "email", driver.getEmail(),
-                    "phoneNumber", driver.getPhoneNumber(),
-                    "licenseNumber", driver.getLicenseNumber(),
-                    "avatarBase64", driver.getAvatarBase64()
-                );
+                response.put("userId", driver.getDriverId());
+                response.put("username", driver.getUsername());
+                response.put("fullName", driver.getName());
+                response.put("email", driver.getEmail());
+                response.put("phoneNumber", driver.getPhoneNumber());
+                response.put("licenseNumber", driver.getLicenseNumber());
+                response.put("avatarBase64", driver.getAvatarBase64());
+                return response;
             }
-            return Map.of(
-                "role", role,
-                "userId", admin.getUserId(),
-                "username", admin.getUsername(),
-                "fullName", admin.getFullName(),
-                "email", admin.getEmail(),
-                "phoneNumber", admin.getPhoneNumber(),
-                "avatarBase64", admin.getAvatarBase64()
-            );
+            response.put("userId", admin.getUserId());
+            response.put("username", admin.getUsername());
+            response.put("fullName", admin.getFullName());
+            response.put("email", admin.getEmail());
+            response.put("phoneNumber", admin.getPhoneNumber());
+            response.put("avatarBase64", admin.getAvatarBase64());
+            return response;
         }
 
         void updateFrom(ProfileUpdateRequest request) {
