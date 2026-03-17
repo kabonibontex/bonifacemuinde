@@ -16,6 +16,26 @@ const DRIVER_MONTHLY_PAY = 30000;
 const DRIVER_DAILY_ALLOWANCE = 1000;
 const ADMIN_SECTIONS = ['dashboard', 'drivers', 'add-driver', 'customers', 'edit-customer', 'shipments', 'reassign-shipment', 'trucks', 'assignments', 'payments', 'codes', 'contact-messages', 'reports'];
 
+function getItemTimestamp(item) {
+    const raw = item?.updatedAt
+        ?? item?.lastUpdatedAt
+        ?? item?.modifiedAt
+        ?? item?.createdAt
+        ?? item?.createdOn
+        ?? item?.timestamp
+        ?? item?.paymentDate
+        ?? item?.sentAt
+        ?? item?.lastTriedAt
+        ?? item?.receivedAt
+        ?? 0;
+    const time = new Date(raw).getTime();
+    return Number.isNaN(time) ? 0 : time;
+}
+
+function sortByLatest(items) {
+    return [...items].sort((a, b) => getItemTimestamp(b) - getItemTimestamp(a));
+}
+
 function getAdminSectionFromPath() {
     const params = new URLSearchParams(window.location.search);
     const querySection = (params.get('section') || '').toLowerCase();
@@ -529,7 +549,8 @@ async function loadShipmentManagement() {
         if (!tbody) return;
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(row => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(row => `
                 <tr>
                     <td>${row.shipmentId || '-'}</td>
                     <td>${row.plateNumber || '-'}</td>
@@ -666,7 +687,8 @@ async function loadCustomers() {
         const tbody = document.getElementById('customersBody');
 
         if (response.success && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(customer => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(customer => `
                 <tr>
                     <td>${customer.userId}</td>
                     <td>${customer.fullName}</td>
@@ -764,7 +786,8 @@ async function loadRecentShipments() {
         const tbody = document.getElementById('recentShipmentsBody');
         
         if (response.success && response.data.length > 0) {
-            tbody.innerHTML = response.data.slice(0, 5).map(shipment => `
+            const sorted = sortByLatest(response.data).slice(0, 5);
+            tbody.innerHTML = sorted.map(shipment => `
                 <tr>
                     <td>${shipment.shipmentId}</td>
                     <td>${shipment.containerNumber}</td>
@@ -826,7 +849,8 @@ async function loadDrivers() {
         }
         
         if (response.success && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(driver => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(driver => `
                 <tr>
                     <td>${driver.driverId}</td>
                     <td>${driver.name}</td>
@@ -846,7 +870,8 @@ async function loadDrivers() {
             `).join('');
 
             if (paymentsTbody) {
-                paymentsTbody.innerHTML = response.data.map(driver => {
+                const sortedPayments = sortByLatest(response.data);
+                paymentsTbody.innerHTML = sortedPayments.map(driver => {
                     const assignedShipmentsSet = assignedShipmentsByDriver.get(driver.driverId) || new Set();
                     const assignedShipments = assignedShipmentsSet.size;
                     const totalAllowance = assignedShipments * DRIVER_DAILY_ALLOWANCE;
@@ -906,7 +931,8 @@ async function loadTrucks() {
         const tbody = document.getElementById('trucksBody');
         
         if (response.success && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(truck => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(truck => `
                 <tr>
                     <td>${truck.truckId}</td>
                     <td>${truck.plateNumber}</td>
@@ -939,7 +965,8 @@ async function loadPendingShipments() {
         const codeSelect = document.getElementById('codeShipmentSelect');
         
         if (response.success && response.data.length > 0) {
-            const options = response.data.map(s => 
+            const sorted = sortByLatest(response.data);
+            const options = sorted.map(s => 
                 `<option value="${s.shipmentId}">${s.shipmentId} - ${s.containerNumber}</option>`
             ).join('');
             
@@ -961,8 +988,9 @@ async function loadAvailableDrivers() {
         const select = document.getElementById('driverSelect');
         
         if (response.success && response.data.length > 0) {
+            const sorted = sortByLatest(response.data);
             select.innerHTML = '<option value="">Choose driver...</option>' + 
-                response.data.map(d => `<option value="${d.driverId}">${d.name}</option>`).join('');
+                sorted.map(d => `<option value="${d.driverId}">${d.name}</option>`).join('');
         } else if (select) {
             select.innerHTML = '<option value="">Choose driver...</option>';
         }
@@ -978,8 +1006,9 @@ async function loadAvailableTrucks() {
         const select = document.getElementById('truckSelect');
         
         if (response.success && response.data.length > 0) {
+            const sorted = sortByLatest(response.data);
             select.innerHTML = '<option value="">Choose truck...</option>' + 
-                response.data.map(t => `<option value="${t.truckId}">${t.plateNumber}</option>`).join('');
+                sorted.map(t => `<option value="${t.truckId}">${t.plateNumber}</option>`).join('');
         } else if (select) {
             select.innerHTML = '<option value="">Choose truck...</option>';
         }
@@ -1003,7 +1032,8 @@ async function loadCodeShipments() {
         if (!codeSelect) return;
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            const options = response.data
+            const sorted = sortByLatest(response.data);
+            const options = sorted
                 .filter(s => String(s?.status || '').toUpperCase() !== 'DELIVERED')
                 .map(s => `<option value="${s.shipmentId}">${s.shipmentId} - ${s.containerNumber}</option>`)
                 .join('');
@@ -1023,7 +1053,8 @@ async function loadPendingPayments() {
         const tbody = document.getElementById('paymentsBody');
         
         if (response.success && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(shipment => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(shipment => `
                 <tr data-shipment-id="${shipment.shipmentId}">
                     <td>${shipment.shipmentId}</td>
                     <td>${shipment.shipper}</td>
@@ -1085,10 +1116,11 @@ async function loadContactMessages() {
         ]);
         const tbody = document.getElementById('contactMessagesBody');
         if (!tbody) return;
-        contactMessagesCache = response.success && Array.isArray(response.data) ? response.data : [];
+        contactMessagesCache = response.success && Array.isArray(response.data) ? sortByLatest(response.data) : [];
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            tbody.innerHTML = response.data.map((entry) => {
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map((entry) => {
                 const statusMeta = getContactMessageStatusMeta(entry);
                 return `
                 <tr>
@@ -1190,7 +1222,8 @@ async function loadFailedEmailNotifications() {
         if (!tbody) return;
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            tbody.innerHTML = response.data.map((entry) => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map((entry) => `
                 <tr>
                     <td>${escapeHtml(entry.notificationId || '-')}</td>
                     <td>${escapeHtml(entry.channel || '-')}</td>
@@ -1361,7 +1394,8 @@ async function loadAssignedShipments() {
         if (!tbody) return;
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(row => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(row => `
                 <tr>
                     <td>${row.driverName || '-'}</td>
                     <td>${row.phoneNumber || '-'}</td>

@@ -16,6 +16,26 @@ const driverCharts = {
     pie: null
 };
 
+function getItemTimestamp(item) {
+    const raw = item?.updatedAt
+        ?? item?.lastUpdatedAt
+        ?? item?.modifiedAt
+        ?? item?.createdAt
+        ?? item?.createdOn
+        ?? item?.timestamp
+        ?? item?.paymentDate
+        ?? item?.sentAt
+        ?? item?.lastTriedAt
+        ?? item?.receivedAt
+        ?? 0;
+    const time = new Date(raw).getTime();
+    return Number.isNaN(time) ? 0 : time;
+}
+
+function sortByLatest(items) {
+    return [...items].sort((a, b) => getItemTimestamp(b) - getItemTimestamp(a));
+}
+
 function responseSucceeded(response) {
     if (response && typeof response === 'object' && Object.prototype.hasOwnProperty.call(response, 'success')) {
         return Boolean(response.success);
@@ -523,11 +543,7 @@ async function loadDriverReceiptShipments() {
         }
 
         const currentValue = select.value;
-        const sorted = [...shipments].sort((a, b) => {
-            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return bTime - aTime;
-        });
+        const sorted = sortByLatest(shipments);
 
         select.innerHTML = '<option value="">Select a shipment</option>' + sorted.map((shipment) => `
             <option value="${shipment.shipmentId}">
@@ -1057,7 +1073,8 @@ async function loadRecentShipments() {
         const tbody = document.getElementById('recentShipmentsBody');
         
         if (responseSucceeded(response) && shipments.length > 0) {
-            tbody.innerHTML = shipments.slice(0, 5).map(shipment => `
+            const sorted = sortByLatest(shipments).slice(0, 5);
+            tbody.innerHTML = sorted.map(shipment => `
                 <tr>
                     <td>${shipment.shipmentId}</td>
                     <td>${shipment.containerNumber}</td>
@@ -1088,7 +1105,8 @@ async function loadAllShipments() {
         const tbody = document.getElementById('allShipmentsBody');
         
         if (responseSucceeded(response) && shipments.length > 0) {
-            tbody.innerHTML = shipments.map(shipment => `
+            const sorted = sortByLatest(shipments);
+            tbody.innerHTML = sorted.map(shipment => `
                 <tr>
                     <td>${shipment.shipmentId}</td>
                     <td>${shipment.containerNumber}</td>
@@ -1119,7 +1137,9 @@ async function loadActiveShipments() {
         const shipments = responsePayload(response) || [];
         
         if (responseSucceeded(response)) {
-            const activeShipments = shipments.filter(s => s.status !== 'DELIVERED' && s.status !== 'CANCELLED');
+            const activeShipments = sortByLatest(
+                shipments.filter(s => s.status !== 'DELIVERED' && s.status !== 'CANCELLED')
+            );
             activeShipmentsForUpdate = activeShipments;
             
             const statusSelect = document.getElementById('statusShipmentSelect');
@@ -1158,7 +1178,8 @@ async function loadCheckoutShipments() {
             return;
         }
 
-        const options = shipments.map(s =>
+        const sorted = sortByLatest(shipments);
+        const options = sorted.map(s =>
             `<option value="${s.shipmentId}">${s.shipmentId} - ${s.containerNumber}</option>`
         ).join('');
         checkoutSelect.innerHTML = '<option value="">Choose shipment...</option>' + options;
@@ -1262,11 +1283,12 @@ function refreshGpsRoutesView() {
         return;
     }
 
-    routeSelect.innerHTML = '<option value="">Choose route...</option>' + filtered.map((s) =>
+    const sortedRoutes = sortByLatest(filtered);
+    routeSelect.innerHTML = '<option value="">Choose route...</option>' + sortedRoutes.map((s) =>
         `<option value="${s.shipmentId}">${s.shipmentId} (${s.originPort} → ${s.destinationPort})</option>`
     ).join('');
 
-    routesBody.innerHTML = filtered.map((s) => `
+    routesBody.innerHTML = sortedRoutes.map((s) => `
         <tr>
             <td>${s.shipmentId}</td>
             <td>${s.originPort} → ${s.destinationPort}</td>
@@ -1368,7 +1390,8 @@ async function loadUnlockShipments() {
         if (!unlockSelect) return;
 
         if (responseSucceeded(response) && shipments.length > 0) {
-            const options = shipments.map(s =>
+            const sorted = sortByLatest(shipments);
+            const options = sorted.map(s =>
                 `<option value="${s.shipmentId}">${s.shipmentId} - ${s.containerNumber}</option>`
             ).join('');
             unlockSelect.innerHTML = '<option value="">Choose shipment...</option>' + options;
@@ -1389,11 +1412,7 @@ async function loadPaymentHistory() {
     try {
         const user = api.getCurrentUser();
         const response = await api.get(`/driver/payments?driverId=${user.userId}`);
-        const payments = (responsePayload(response) || []).slice().sort((a, b) => {
-            const aTime = a?.date ? new Date(a.date).getTime() : 0;
-            const bTime = b?.date ? new Date(b.date).getTime() : 0;
-            return bTime - aTime;
-        });
+        const payments = sortByLatest(responsePayload(response) || []);
         
         const paymentTableHeadRow = document.querySelector('#paymentHistory thead tr');
         if (paymentTableHeadRow) {

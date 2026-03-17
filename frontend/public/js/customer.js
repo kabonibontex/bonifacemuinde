@@ -28,6 +28,26 @@ const PAYMENT_STATUS = {
     FAILED: 'FAILED'
 };
 
+function getItemTimestamp(item) {
+    const raw = item?.updatedAt
+        ?? item?.lastUpdatedAt
+        ?? item?.modifiedAt
+        ?? item?.createdAt
+        ?? item?.createdOn
+        ?? item?.timestamp
+        ?? item?.paymentDate
+        ?? item?.sentAt
+        ?? item?.lastTriedAt
+        ?? item?.receivedAt
+        ?? 0;
+    const time = new Date(raw).getTime();
+    return Number.isNaN(time) ? 0 : time;
+}
+
+function sortByLatest(items) {
+    return [...items].sort((a, b) => getItemTimestamp(b) - getItemTimestamp(a));
+}
+
 function getSectionFromPath() {
     const params = new URLSearchParams(window.location.search);
     const querySection = (params.get('section') || '').toLowerCase();
@@ -314,11 +334,7 @@ async function loadReceiptShipmentOptions() {
         }
 
         const currentValue = select.value;
-        const sorted = [...shipments].sort((a, b) => {
-            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return bTime - aTime;
-        });
+        const sorted = sortByLatest(shipments);
 
         select.innerHTML = '<option value="">Select a shipment</option>' + sorted.map((shipment) => `
             <option value="${shipment.shipmentId}">
@@ -675,11 +691,7 @@ async function loadTrackShipmentOptions(preselectedShipmentId = '') {
             return;
         }
 
-        const sorted = [...shipments].sort((a, b) => {
-            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return bTime - aTime;
-        });
+        const sorted = sortByLatest(shipments);
 
         trackSelect.innerHTML = '<option value="">Select a booked shipment</option>' + sorted.map((shipment) => `
             <option value="${shipment.shipmentId}">
@@ -758,7 +770,7 @@ async function loadRecentShipments() {
         const tbody = document.getElementById('recentShipmentsBody');
 
         if (response.success && response.data.length > 0) {
-            const recent = response.data.slice(0, 5);
+            const recent = sortByLatest(response.data);
             const rows = await Promise.all(recent.map(async (shipment) => {
                 const paymentStatus = shipment.paymentConfirmed
                     ? PAYMENT_STATUS.PAID
@@ -801,7 +813,8 @@ async function loadShipmentHistory() {
         const tbody = document.getElementById('historyBody');
 
         if (response.success && response.data.length > 0) {
-            tbody.innerHTML = response.data.map(shipment => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(shipment => `
                 <tr>
                     <td>${shipment.shipmentId}</td>
                     <td>${shipment.containerNumber}</td>
@@ -837,7 +850,7 @@ async function loadPendingPayments() {
             return;
         }
 
-        const shipments = response.data;
+        const shipments = sortByLatest(response.data);
         const statusRows = await Promise.all(
             shipments.map(async (shipment) => {
                 const status = shipment.paymentConfirmed
