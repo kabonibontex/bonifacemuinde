@@ -19,6 +19,7 @@
             </div>
             <ul class="sidebar-menu">
                 <li><a href="?section=dashboard" data-section="dashboard" class="active" onclick="return navigateToAdminSection('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="?section=admins" data-section="admins" onclick="return navigateToAdminSection('admins')"><i class="fas fa-user-shield"></i> Manage Admins</a></li>
                 <li><a href="?section=drivers" data-section="drivers" onclick="return navigateToAdminSection('drivers')"><i class="fas fa-users"></i> Manage Drivers</a></li>
                 <li><a href="?section=customers" data-section="customers" onclick="return navigateToAdminSection('customers')"><i class="fas fa-user-friends"></i> Manage Customers</a></li>
                 <li><a href="?section=shipments" data-section="shipments" onclick="return navigateToAdminSection('shipments')"><i class="fas fa-box-open"></i> Manage Shipment</a></li>
@@ -122,6 +123,126 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+
+            <!-- Admins Section -->
+            <div id="admins-section" class="dashboard-section">
+                <div class="section-header">
+                    <h2>Manage Admins</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-outline" onclick="return navigateToAdminSection('dashboard')">
+                            <i class="fas fa-times"></i> Exit
+                        </button>
+                        <button class="btn btn-primary" id="addAdminButton" onclick="return navigateToAdminSection('add-admin')">
+                            <i class="fas fa-plus"></i> Add Admin
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="adminsTable">
+                        <thead>
+                            <tr>
+                                <th>Admin ID</th>
+                                <th>Full Name</th>
+                                <th id="adminsUsernameHeader">Username</th>
+                                <th>Created By</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th id="adminsActionsHeader">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminsBody">
+                            <tr><td colspan="9" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add Admin Section -->
+            <div id="add-admin-section" class="dashboard-section">
+                <h2>Add New Admin</h2>
+                <div class="assignment-form">
+                    <form id="addAdminForm" onsubmit="addAdmin(event)">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="adminUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="adminFullName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="adminEmail">
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="adminPhone" placeholder="2547XXXXXXXX">
+                        </div>
+                        <div class="form-group">
+                            <label>Temporary Password</label>
+                            <input type="password" id="adminPassword" required>
+                            <small>Share this password with the new admin.</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" id="adminPasswordConfirm" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Your Admin Password (approval)</label>
+                            <input type="password" id="adminApprovalPassword" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Create Admin</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Edit Admin Section -->
+            <div id="edit-admin-section" class="dashboard-section">
+                <div class="section-header">
+                    <h2>Edit Admin</h2>
+                    <button class="btn btn-outline" onclick="return navigateToAdminSection('admins')">
+                        <i class="fas fa-times"></i> Back
+                    </button>
+                </div>
+                <div class="assignment-form">
+                    <form id="editAdminForm" onsubmit="updateAdmin(event)">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="editAdminUsername" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="editAdminFullName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="editAdminEmail">
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="editAdminPhone" placeholder="2547XXXXXXXX">
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="editAdminActive" required>
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Reset Password (optional)</label>
+                            <input type="password" id="editAdminPassword" placeholder="Leave blank to keep current">
+                        </div>
+                        <div class="form-group">
+                            <label>Your Admin Password (approval)</label>
+                            <input type="password" id="editAdminApprovalPassword" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Admin</button>
+                    </form>
                 </div>
             </div>
 

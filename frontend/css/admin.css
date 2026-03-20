@@ -175,6 +175,14 @@
     gap: 5px;
 }
 
+.is-hidden {
+    display: none !important;
+}
+
+.admin-row-inactive {
+    opacity: 0.65;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .section-header {

@@ -27,6 +27,7 @@ public class Admin {
     private boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String createdByUserId;
     private String resetToken;
     private LocalDateTime resetTokenExpiry;
 }

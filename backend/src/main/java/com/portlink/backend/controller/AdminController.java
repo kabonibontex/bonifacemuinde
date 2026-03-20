@@ -2,14 +2,18 @@ package com.portlink.backend.controller;
 
 import com.portlink.backend.dto.AssignmentRequest;
 import com.portlink.backend.dto.ApiResponse;
+import com.portlink.backend.dto.AdminCreateRequest;
 import com.portlink.backend.dto.AdminPasswordRequest;
 import com.portlink.backend.dto.AdminDriverUpdateRequest;
 import com.portlink.backend.dto.AdminDriverEarningsUpdateRequest;
+import com.portlink.backend.dto.AdminDriverStatusRequest;
 import com.portlink.backend.dto.AdminCustomerResponse;
 import com.portlink.backend.dto.AdminCustomerUpdateRequest;
 import com.portlink.backend.dto.AdminAssignedShipmentResponse;
 import com.portlink.backend.dto.AdminShipmentManagementResponse;
 import com.portlink.backend.dto.AdminShipmentReassignRequest;
+import com.portlink.backend.dto.AdminSummaryResponse;
+import com.portlink.backend.dto.AdminUpdateRequest;
 import com.portlink.backend.dto.AdminTruckUpdateRequest;
 import com.portlink.backend.dto.ContactReplyRequest;
 import com.portlink.backend.model.*;
@@ -86,6 +90,261 @@ public class AdminController {
         driver.setCreatedAt(LocalDateTime.now());
         driverRepository.save(driver);
         return ResponseEntity.ok(ApiResponse.success("Driver added successfully", driver));
+    }
+
+    @GetMapping("/admins")
+    public ResponseEntity<?> getAdmins(Authentication authentication) {
+        Admin requester = authentication != null && authentication.getName() != null
+                ? adminRepository.findByUsername(authentication.getName()).orElse(null)
+                : null;
+        boolean isMainAdmin = requester != null && isMainAdminUser(requester);
+
+        List<AdminSummaryResponse> admins = adminRepository.findAll().stream()
+                .sorted((a, b) -> {
+                    LocalDateTime aTime = a.getUpdatedAt() != null ? a.getUpdatedAt() : a.getCreatedAt();
+                    LocalDateTime bTime = b.getUpdatedAt() != null ? b.getUpdatedAt() : b.getCreatedAt();
+                    if (aTime == null && bTime == null) return 0;
+                    if (aTime == null) return 1;
+                    if (bTime == null) return -1;
+                    return bTime.compareTo(aTime);
+                })
+                .map(admin -> new AdminSummaryResponse(
+                        admin.getUserId(),
+                        admin.getCreatedByUserId(),
+                        resolveCreatedByName(admin),
+                        isMainAdmin ? admin.getUsername() : null,
+                        admin.getFullName(),
+                        admin.getEmail(),
+                        admin.getPhoneNumber(),
+                        admin.isActive(),
+                        admin.getCreatedAt(),
+                        admin.getUpdatedAt()
+                ))
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(ApiResponse.success("Admins retrieved", admins));
+    }
+
+    @PostMapping("/admins")
+    public ResponseEntity<?> addAdmin(@RequestBody AdminCreateRequest request,
+                                      Authentication authentication) {
+        if (request == null || request.getAdminPassword() == null || request.getAdminPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin password is required"));
+        }
+        if (request.getUsername() == null || request.getUsername().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin username is required"));
+        }
+        if (request.getFullName() == null || request.getFullName().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin full name is required"));
+        }
+        if (request.getPassword() == null || request.getPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin password is required"));
+        }
+
+        Admin creator = adminRepository.findByUsername(authentication.getName()).orElse(null);
+        if (creator == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Admin account not found"));
+        }
+
+        try {
+            verifyAdminPasswordOrThrow(request.getAdminPassword().trim(), authentication);
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+        }
+
+        if (!isMainAdminUser(creator)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only the main admin can manage admin accounts"));
+        }
+
+        String username = request.getUsername().trim();
+        if (userRepository.findByUsername(username).isPresent()
+                || driverRepository.findByUsername(username).isPresent()
+                || adminRepository.findByUsername(username).isPresent()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Username already exists"));
+        }
+
+        String email = request.getEmail() == null ? "" : request.getEmail().trim();
+        if (!email.isBlank()) {
+            if (userRepository.findByEmail(email).isPresent()
+                    || driverRepository.findByEmail(email).isPresent()
+                    || adminRepository.findByEmail(email).isPresent()) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Email already exists"));
+            }
+        }
+
+        Admin admin = new Admin();
+        admin.setUserId("ADM-" + UUID.randomUUID().toString().substring(0, 8));
+        admin.setUsername(username);
+        admin.setPassword(passwordEncoder.encode(request.getPassword()));
+        admin.setFullName(request.getFullName().trim());
+        admin.setEmail(email.isBlank() ? null : email);
+
+        String phoneNumber = request.getPhoneNumber() == null ? "" : request.getPhoneNumber().trim();
+        admin.setPhoneNumber(phoneNumber.isBlank() ? null : phoneNumber);
+        admin.setActive(request.getActive() == null || request.getActive());
+        admin.setCreatedAt(LocalDateTime.now());
+        admin.setUpdatedAt(LocalDateTime.now());
+        admin.setCreatedByUserId(creator.getUserId());
+        adminRepository.save(admin);
+
+        AdminSummaryResponse response = new AdminSummaryResponse(
+                admin.getUserId(),
+                admin.getCreatedByUserId(),
+                resolveCreatedByName(admin),
+                admin.getUsername(),
+                admin.getFullName(),
+                admin.getEmail(),
+                admin.getPhoneNumber(),
+                admin.isActive(),
+                admin.getCreatedAt(),
+                admin.getUpdatedAt()
+        );
+        return ResponseEntity.ok(ApiResponse.success("Admin created successfully", response));
+    }
+
+    @PutMapping("/admins/{adminId}")
+    public ResponseEntity<?> updateAdmin(@PathVariable String adminId,
+                                         @RequestBody AdminUpdateRequest request,
+                                         Authentication authentication) {
+        if (request == null || request.getAdminPassword() == null || request.getAdminPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin password is required"));
+        }
+
+        try {
+            verifyAdminPasswordOrThrow(request.getAdminPassword().trim(), authentication);
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+        }
+
+        Admin requester = adminRepository.findByUsername(authentication.getName()).orElse(null);
+        if (requester == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Admin account not found"));
+        }
+        if (!isMainAdminUser(requester)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only the main admin can manage admin accounts"));
+        }
+
+        Admin target = adminRepository.findByUserId(adminId).orElse(null);
+        if (target == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Admin not found"));
+        }
+
+        if (request.getActive() != null && request.getActive() != target.isActive() && isMainAdminUser(target)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Main admin cannot change activation status"));
+        }
+
+        if (request.getFullName() != null && !request.getFullName().isBlank()) {
+            target.setFullName(request.getFullName().trim());
+        }
+
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            String email = request.getEmail().trim();
+            Admin conflictingAdmin = adminRepository.findByEmail(email).orElse(null);
+            User conflictingCustomer = userRepository.findByEmail(email).orElse(null);
+            Driver conflictingDriver = driverRepository.findByEmail(email).orElse(null);
+            if ((conflictingAdmin != null && !Objects.equals(conflictingAdmin.getId(), target.getId()))
+                    || conflictingCustomer != null
+                    || conflictingDriver != null) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Email already exists"));
+            }
+            target.setEmail(email);
+        }
+
+        if (request.getPhoneNumber() != null) {
+            String phoneNumber = request.getPhoneNumber().trim();
+            target.setPhoneNumber(phoneNumber.isBlank() ? null : phoneNumber);
+        }
+
+        if (request.getActive() != null) {
+            target.setActive(request.getActive());
+        }
+
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            target.setPassword(passwordEncoder.encode(request.getPassword()));
+        }
+
+        target.setUpdatedAt(LocalDateTime.now());
+        adminRepository.save(target);
+
+        AdminSummaryResponse response = new AdminSummaryResponse(
+                target.getUserId(),
+                target.getCreatedByUserId(),
+                resolveCreatedByName(target),
+                target.getUsername(),
+                target.getFullName(),
+                target.getEmail(),
+                target.getPhoneNumber(),
+                target.isActive(),
+                target.getCreatedAt(),
+                target.getUpdatedAt()
+        );
+
+        return ResponseEntity.ok(ApiResponse.success("Admin updated successfully", response));
+    }
+
+    @DeleteMapping("/admins/{adminId}")
+    public ResponseEntity<?> deleteAdmin(@PathVariable String adminId,
+                                         @RequestBody AdminPasswordRequest passwordRequest,
+                                         Authentication authentication) {
+        if (passwordRequest == null || passwordRequest.getPassword() == null || passwordRequest.getPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin password is required"));
+        }
+
+        try {
+            verifyAdminPasswordOrThrow(passwordRequest.getPassword().trim(), authentication);
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+        }
+
+        Admin requester = adminRepository.findByUsername(authentication.getName()).orElse(null);
+        if (requester == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Admin account not found"));
+        }
+        if (!isMainAdminUser(requester)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only the main admin can manage admin accounts"));
+        }
+
+        Admin target = adminRepository.findByUserId(adminId).orElse(null);
+        if (target == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Admin not found"));
+        }
+        if (isMainAdminUser(target)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Main admin cannot delete their own account"));
+        }
+
+        adminRepository.delete(target);
+        return ResponseEntity.ok(ApiResponse.success("Admin deleted successfully", null));
+    }
+
+    private boolean isMainAdminUser(Admin admin) {
+        return admin != null
+                && admin.getUsername() != null
+                && admin.getUsername().equalsIgnoreCase("bonny");
+    }
+
+    private String resolveCreatedByName(Admin admin) {
+        if (admin == null) {
+            return "System";
+        }
+        String createdByUserId = admin.getCreatedByUserId();
+        if (createdByUserId == null || createdByUserId.isBlank()) {
+            return "System";
+        }
+        Admin creator = adminRepository.findByUserId(createdByUserId).orElse(null);
+        if (creator == null) {
+            return "System";
+        }
+        if (creator.getFullName() != null && !creator.getFullName().isBlank()) {
+            return creator.getFullName();
+        }
+        return creator.getUsername() != null && !creator.getUsername().isBlank()
+                ? creator.getUsername()
+                : "System";
     }
 
     @DeleteMapping("/drivers/{driverId}")
@@ -190,6 +449,59 @@ public class AdminController {
         driverRepository.save(driver);
 
         return ResponseEntity.ok(ApiResponse.success("Driver info updated successfully", driver));
+    }
+
+    @PutMapping("/drivers/{driverId}/status")
+    public ResponseEntity<?> updateDriverStatus(@PathVariable String driverId,
+                                                @RequestBody AdminDriverStatusRequest request,
+                                                Authentication authentication) {
+        if (request == null || request.getAdminPassword() == null || request.getAdminPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Admin password is required"));
+        }
+        if (request.getStatus() == null || request.getStatus().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Driver status is required"));
+        }
+        if (authentication == null || authentication.getName() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Unauthorized"));
+        }
+
+        Admin adminUser = adminRepository.findByUsername(authentication.getName()).orElse(null);
+        if (adminUser == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Admin account not found"));
+        }
+        if (!passwordEncoder.matches(request.getAdminPassword(), adminUser.getPassword())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error("Invalid admin password"));
+        }
+
+        Driver driver = driverRepository.findByDriverId(driverId).orElse(null);
+        if (driver == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Driver not found"));
+        }
+
+        DriverStatus requestedStatus;
+        try {
+            requestedStatus = DriverStatus.valueOf(request.getStatus().trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Invalid driver status"));
+        }
+
+        if (requestedStatus != DriverStatus.AVAILABLE && requestedStatus != DriverStatus.OFF_DUTY) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Unsupported driver status"));
+        }
+
+        if (driver.getStatus() == DriverStatus.ON_TRIP || hasActiveShipmentForDriver(driverId)) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Driver is currently assigned to a shipment"));
+        }
+
+        if (requestedStatus == DriverStatus.AVAILABLE
+                && driver.getAssignedTruckId() != null
+                && !driver.getAssignedTruckId().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Driver is currently assigned to a truck"));
+        }
+
+        driver.setStatus(requestedStatus);
+        driverRepository.save(driver);
+        return ResponseEntity.ok(ApiResponse.success("Driver status updated successfully", driver));
     }
 
     @GetMapping("/customers")
