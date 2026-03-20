@@ -76,7 +76,7 @@
 .hero {
     background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
     color: white;
-    padding: 100px 20px;
+    padding: clamp(80px, 12vh, 120px) 20px clamp(120px, 20vh, 180px);
     position: relative;
     overflow: hidden;
 }
@@ -115,11 +115,14 @@
     left: 0;
     width: 100%;
     line-height: 0;
+    pointer-events: none;
 }
 
 .hero-wave svg {
     width: 100%;
-    height: auto;
+    height: clamp(120px, 20vh, 200px);
+    display: block;
+    min-width: 100%;
 }
 
 /* Statistics Section */

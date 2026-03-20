@@ -465,14 +465,315 @@ function startTableSearchObserver() {
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
+const FORM_BACK_BUTTON_STYLE_ID = 'form-back-button-styles';
+
+function ensureFormBackStyles() {
+  if (document.getElementById(FORM_BACK_BUTTON_STYLE_ID)) {
+    return;
+  }
+
+  const style = document.createElement('style');
+  style.id = FORM_BACK_BUTTON_STYLE_ID;
+  style.textContent = `
+    .has-back-button {
+      position: relative;
+    }
+
+    .form-back-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color, #dee2e6);
+      background: #fff;
+      color: var(--dark-color, #343a40);
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow, 0 2px 10px rgba(0,0,0,0.1));
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      z-index: 5;
+    }
+
+    .form-back-btn:hover {
+      border-color: var(--danger-color, #dc3545);
+      color: var(--danger-color, #dc3545);
+      transform: scale(1.03);
+    }
+
+    .form-back-btn:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(30, 60, 114, 0.15);
+    }
+
+    @media (max-width: 480px) {
+      .form-back-btn {
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        font-size: 16px;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function handleFormBackClick(form) {
+  const modal = form.closest('.modal');
+  if (modal) {
+    const close = modal.querySelector('.modal-close');
+    if (close) {
+      close.click();
+      return;
+    }
+    modal.classList.remove('active');
+    return;
+  }
+
+  if (window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+
+  window.location.href = '/';
+}
+
+function ensureFormBackButton(form) {
+  if (!form || form.dataset.backButtonReady === 'true') {
+    return;
+  }
+
+  if (form.dataset.noBackButton === 'true' || form.hasAttribute('data-no-back-button')) {
+    return;
+  }
+
+  ensureFormBackStyles();
+  form.classList.add('has-back-button');
+
+  const existing = form.querySelector('.form-back-btn');
+  if (!existing) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'form-back-btn';
+    button.setAttribute('aria-label', 'Back');
+    button.setAttribute('title', 'Back');
+    button.textContent = '×';
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      handleFormBackClick(form);
+    });
+    form.prepend(button);
+  }
+
+  form.dataset.backButtonReady = 'true';
+}
+
+function setupFormBackButtons(root = document) {
+  root.querySelectorAll('form').forEach((form) => {
+    ensureFormBackButton(form);
+  });
+}
+
+let formBackObserverStarted = false;
+function startFormBackObserver() {
+  if (formBackObserverStarted || !document.body) {
+    return;
+  }
+
+  formBackObserverStarted = true;
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) {
+          return;
+        }
+        if (node.matches && node.matches('form')) {
+          ensureFormBackButton(node);
+          return;
+        }
+        if (node.querySelectorAll) {
+          node.querySelectorAll('form').forEach((form) => {
+            ensureFormBackButton(form);
+          });
+        }
+      });
+    });
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
+const PASSWORD_TOGGLE_STYLE_ID = 'password-toggle-styles';
+
+function ensurePasswordToggleStyles() {
+  if (document.getElementById(PASSWORD_TOGGLE_STYLE_ID)) {
+    return;
+  }
+
+  const style = document.createElement('style');
+  style.id = PASSWORD_TOGGLE_STYLE_ID;
+  style.textContent = `
+    .password-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-field > input {
+      padding-right: 44px;
+    }
+
+    .password-toggle-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border: 0;
+      background: transparent;
+      color: var(--primary-color, #1e3c72);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .password-toggle-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      stroke: currentColor;
+    }
+
+    .password-toggle-btn:hover {
+      color: var(--secondary-color, #2a5298);
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function createEyeIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z');
+
+  const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  circle.setAttribute('cx', '12');
+  circle.setAttribute('cy', '12');
+  circle.setAttribute('r', '3');
+
+  svg.appendChild(path);
+  svg.appendChild(circle);
+  return svg;
+}
+
+function ensurePasswordToggle(input) {
+  if (!input || input.dataset.passwordToggleReady === 'true') {
+    return;
+  }
+
+  if (input.dataset.noPasswordToggle === 'true' || input.hasAttribute('data-no-password-toggle')) {
+    return;
+  }
+
+  ensurePasswordToggleStyles();
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'password-field';
+
+  const parent = input.parentNode;
+  if (!parent) {
+    return;
+  }
+
+  parent.insertBefore(wrapper, input);
+  wrapper.appendChild(input);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'password-toggle-btn';
+  button.setAttribute('aria-label', 'Show password');
+  button.setAttribute('title', 'Show password');
+  button.appendChild(createEyeIcon());
+
+  button.addEventListener('click', () => {
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    button.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    button.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+  });
+
+  wrapper.appendChild(button);
+  input.dataset.passwordToggleReady = 'true';
+}
+
+function setupPasswordToggles(root = document) {
+  root.querySelectorAll('input[type="password"]').forEach((input) => {
+    ensurePasswordToggle(input);
+  });
+}
+
+let passwordToggleObserverStarted = false;
+function startPasswordToggleObserver() {
+  if (passwordToggleObserverStarted || !document.body) {
+    return;
+  }
+
+  passwordToggleObserverStarted = true;
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) {
+          return;
+        }
+        if (node.matches && node.matches('input[type="password"]')) {
+          ensurePasswordToggle(node);
+          return;
+        }
+        if (node.querySelectorAll) {
+          node.querySelectorAll('input[type="password"]').forEach((input) => {
+            ensurePasswordToggle(input);
+          });
+        }
+      });
+    });
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     setupTableSearch();
     startTableSearchObserver();
+    setupFormBackButtons();
+    startFormBackObserver();
+    setupPasswordToggles();
+    startPasswordToggleObserver();
   });
 } else {
   setupTableSearch();
   startTableSearchObserver();
+  setupFormBackButtons();
+  startFormBackObserver();
+  setupPasswordToggles();
+  startPasswordToggleObserver();
 }
 
 
