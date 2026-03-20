@@ -1,6 +1,8 @@
 let adminPageInitialized = false;
 let editingDriverId = null;
 let editAdminPassword = '';
+let editingAdminId = null;
+let editAdminApprovalPassword = '';
 let editingCustomerId = null;
 let editCustomerAdminPassword = '';
 let reassignShipmentId = null;
@@ -14,7 +16,24 @@ let contactMessagesSyncInFlight = false;
 let contactMessagesCache = [];
 const DRIVER_MONTHLY_PAY = 30000;
 const DRIVER_DAILY_ALLOWANCE = 1000;
-const ADMIN_SECTIONS = ['dashboard', 'drivers', 'add-driver', 'customers', 'edit-customer', 'shipments', 'reassign-shipment', 'trucks', 'assignments', 'payments', 'codes', 'contact-messages', 'reports'];
+const ADMIN_SECTIONS = [
+    'dashboard',
+    'admins',
+    'add-admin',
+    'edit-admin',
+    'drivers',
+    'add-driver',
+    'customers',
+    'edit-customer',
+    'shipments',
+    'reassign-shipment',
+    'trucks',
+    'assignments',
+    'payments',
+    'codes',
+    'contact-messages',
+    'reports'
+];
 
 function getItemTimestamp(item) {
     const raw = item?.updatedAt
@@ -435,6 +454,14 @@ function loadSectionData(section) {
             loadRecentShipments();
             loadAssignedShipments();
             break;
+        case 'admins':
+            loadAdmins();
+            break;
+        case 'add-admin':
+            setAddAdminMode();
+            break;
+        case 'edit-admin':
+            break;
         case 'drivers':
             loadDrivers();
             startDriverPaymentsAutoSync();
@@ -675,6 +702,233 @@ async function removeShipmentAssignment(shipmentId) {
         if (response.success) {
             showToast('Shipment assignment removed successfully', 'success');
             navigateToAdminSection('shipments');
+        }
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+function setAddAdminMode() {
+    editingAdminId = null;
+    editAdminApprovalPassword = '';
+    const form = document.getElementById('addAdminForm');
+    if (form) {
+        form.reset();
+    }
+}
+
+async function loadAdmins() {
+    try {
+        const response = await api.get('/admin/admins');
+        const tbody = document.getElementById('adminsBody');
+        if (!tbody) {
+            return;
+        }
+
+        if (response.success && Array.isArray(response.data) && response.data.length > 0) {
+            const sorted = sortByLatest(response.data);
+            const currentAdminId = api.getCurrentUser()?.userId || '';
+            tbody.innerHTML = sorted.map(admin => {
+                const createdAt = admin.createdAt ? new Date(admin.createdAt).toLocaleString() : '-';
+                const canDelete = admin.createdByUserId && admin.createdByUserId === currentAdminId;
+                const toggleLabel = admin.active ? 'Deactivate' : 'Activate';
+                const toggleIcon = admin.active ? 'fa-ban' : 'fa-check';
+                const toggleClass = admin.active ? 'btn-danger' : 'btn-success';
+                return `
+                <tr>
+                    <td>${escapeHtml(admin.userId || '-')}</td>
+                    <td>${escapeHtml(admin.fullName || '-')}</td>
+                    <td>${escapeHtml(admin.username || '-')}</td>
+                    <td>${escapeHtml(admin.email || '-')}</td>
+                    <td>${escapeHtml(admin.phoneNumber || '-')}</td>
+                    <td><span class="badge ${admin.active ? 'badge-success' : 'badge-warning'}">${admin.active ? 'Active' : 'Inactive'}</span></td>
+                    <td>${escapeHtml(createdAt)}</td>
+                    <td class="table-actions">
+                        <button class="btn btn-small" onclick="editAdmin('${admin.userId}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn ${toggleClass} btn-small" onclick="toggleAdminStatus('${admin.userId}', ${admin.active ? 'false' : 'true'})" title="${toggleLabel}">
+                            <i class="fas ${toggleIcon}"></i>
+                        </button>
+                        ${canDelete ? `
+                        <button class="btn btn-danger btn-small" onclick="deleteAdmin('${admin.userId}')">
+                            <i class="fas fa-trash"></i>
+                        </button>` : `
+                        <span class="text-muted">-</span>`}
+                    </td>
+                </tr>
+            `;
+            }).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center">No admins found</td></tr>';
+        }
+    } catch (error) {
+        showToast(error.message || 'Failed to load admins', 'error');
+    }
+}
+
+async function addAdmin(event) {
+    event.preventDefault();
+
+    const password = document.getElementById('adminPassword').value;
+    const confirmPassword = document.getElementById('adminPasswordConfirm').value;
+    if (password !== confirmPassword) {
+        showToast('Passwords do not match', 'warning');
+        return;
+    }
+
+    const payload = {
+        adminPassword: document.getElementById('adminApprovalPassword').value.trim(),
+        username: document.getElementById('adminUsername').value.trim(),
+        fullName: document.getElementById('adminFullName').value.trim(),
+        email: document.getElementById('adminEmail').value.trim(),
+        phoneNumber: document.getElementById('adminPhone').value.trim(),
+        password
+    };
+
+    if (!payload.adminPassword) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.post('/admin/admins', payload);
+        if (response.success) {
+            showToast('Admin created successfully', 'success');
+            setAddAdminMode();
+            navigateToAdminSection('admins');
+            loadAdmins();
+        }
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function editAdmin(adminId) {
+    const adminPassword = window.prompt('Enter admin password to edit this admin:');
+    if (adminPassword === null) {
+        return;
+    }
+    if (!adminPassword.trim()) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.get('/admin/admins');
+        if (!response.success || !Array.isArray(response.data)) {
+            showToast('Unable to load admin details', 'error');
+            return;
+        }
+
+        const admin = response.data.find(item => item.userId === adminId);
+        if (!admin) {
+            showToast('Admin not found', 'error');
+            return;
+        }
+
+        editingAdminId = adminId;
+        editAdminApprovalPassword = adminPassword.trim();
+        document.getElementById('editAdminUsername').value = admin.username || '';
+        document.getElementById('editAdminFullName').value = admin.fullName || '';
+        document.getElementById('editAdminEmail').value = admin.email || '';
+        document.getElementById('editAdminPhone').value = admin.phoneNumber || '';
+        document.getElementById('editAdminActive').value = admin.active ? 'true' : 'false';
+        document.getElementById('editAdminPassword').value = '';
+        document.getElementById('editAdminApprovalPassword').value = editAdminApprovalPassword;
+        navigateToAdminSection('edit-admin');
+    } catch (error) {
+        showToast(error.message || 'Failed to load admin details', 'error');
+    }
+}
+
+async function updateAdmin(event) {
+    event.preventDefault();
+    if (!editingAdminId) {
+        showToast('Admin context missing', 'error');
+        navigateToAdminSection('admins');
+        return;
+    }
+
+    const payload = {
+        adminPassword: document.getElementById('editAdminApprovalPassword').value.trim(),
+        fullName: document.getElementById('editAdminFullName').value.trim(),
+        email: document.getElementById('editAdminEmail').value.trim(),
+        phoneNumber: document.getElementById('editAdminPhone').value.trim(),
+        active: document.getElementById('editAdminActive').value === 'true'
+    };
+
+    const newPassword = document.getElementById('editAdminPassword').value;
+    if (newPassword) {
+        payload.password = newPassword;
+    }
+
+    if (!payload.adminPassword) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.put(`/admin/admins/${editingAdminId}`, payload);
+        if (response.success) {
+            showToast('Admin updated successfully', 'success');
+            document.getElementById('editAdminForm').reset();
+            editingAdminId = null;
+            editAdminApprovalPassword = '';
+            navigateToAdminSection('admins');
+            loadAdmins();
+        }
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function toggleAdminStatus(adminId, nextActive) {
+    const adminPassword = window.prompt(`Enter admin password to ${nextActive ? 'activate' : 'deactivate'} this admin:`);
+    if (adminPassword === null) {
+        return;
+    }
+    if (!adminPassword.trim()) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.put(`/admin/admins/${adminId}`, {
+            adminPassword: adminPassword.trim(),
+            active: nextActive
+        });
+        if (response.success) {
+            showToast(`Admin ${nextActive ? 'activated' : 'deactivated'} successfully`, 'success');
+            loadAdmins();
+        }
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function deleteAdmin(adminId) {
+    const confirmed = window.confirm('Are you sure you want to delete this admin?');
+    if (!confirmed) {
+        return;
+    }
+
+    const adminPassword = window.prompt('Enter admin password to confirm deletion:');
+    if (adminPassword === null) {
+        return;
+    }
+    if (!adminPassword.trim()) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.delete(`/admin/admins/${adminId}`, {
+            password: adminPassword.trim()
+        });
+        if (response.success) {
+            showToast('Admin deleted successfully', 'success');
+            loadAdmins();
         }
     } catch (error) {
         showToast(error.message, 'error');
