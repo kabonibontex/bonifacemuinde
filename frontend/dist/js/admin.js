@@ -3,6 +3,7 @@ let editingDriverId = null;
 let editAdminPassword = '';
 let editingAdminId = null;
 let editAdminApprovalPassword = '';
+let isMainAdmin = false;
 let editingCustomerId = null;
 let editCustomerAdminPassword = '';
 let reassignShipmentId = null;
@@ -458,6 +459,11 @@ function loadSectionData(section) {
             loadAdmins();
             break;
         case 'add-admin':
+            if (!isMainAdmin) {
+                showToast('Only the main admin can manage admin accounts', 'warning');
+                navigateToAdminSection('admins');
+                return;
+            }
             setAddAdminMode();
             break;
         case 'edit-admin':
@@ -576,7 +582,12 @@ async function loadShipmentManagement() {
         if (!tbody) return;
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            const sorted = sortByLatest(response.data);
+            const sorted = sortByLatest(response.data).sort((a, b) => {
+                if (a.active === b.active) {
+                    return 0;
+                }
+                return a.active ? -1 : 1;
+            });
             tbody.innerHTML = sorted.map(row => `
                 <tr>
                     <td>${row.shipmentId || '-'}</td>
@@ -728,29 +739,57 @@ async function loadAdmins() {
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
             const sorted = sortByLatest(response.data);
             const currentAdminId = api.getCurrentUser()?.userId || '';
+            const currentAdminUsername = api.getCurrentUser()?.username || '';
+            const mainAdminRecord = response.data.find(admin =>
+                admin.userId === currentAdminId
+                && admin.username
+                && admin.username.toLowerCase() === 'bonny'
+            );
+            isMainAdmin = currentAdminUsername.toLowerCase() === 'bonny' || !!mainAdminRecord;
+
+            const addButton = document.getElementById('addAdminButton');
+            if (addButton) {
+                addButton.classList.toggle('is-hidden', !isMainAdmin);
+            }
+
+            const usernameHeader = document.getElementById('adminsUsernameHeader');
+            if (usernameHeader) {
+                usernameHeader.classList.toggle('is-hidden', !isMainAdmin);
+            }
+
+            const actionsHeader = document.getElementById('adminsActionsHeader');
+            if (actionsHeader) {
+                actionsHeader.classList.toggle('is-hidden', !isMainAdmin);
+            }
+
             tbody.innerHTML = sorted.map(admin => {
                 const createdAt = admin.createdAt ? new Date(admin.createdAt).toLocaleString() : '-';
-                const canDelete = admin.createdByUserId && admin.createdByUserId === currentAdminId;
+                const showActions = isMainAdmin;
+                const isSelf = admin.userId === currentAdminId;
+                const canEdit = showActions;
+                const canManage = showActions && !isSelf;
                 const toggleLabel = admin.active ? 'Deactivate' : 'Activate';
                 const toggleIcon = admin.active ? 'fa-ban' : 'fa-check';
                 const toggleClass = admin.active ? 'btn-danger' : 'btn-success';
                 return `
-                <tr>
+                <tr class="${admin.active ? '' : 'admin-row-inactive'}">
                     <td>${escapeHtml(admin.userId || '-')}</td>
                     <td>${escapeHtml(admin.fullName || '-')}</td>
-                    <td>${escapeHtml(admin.username || '-')}</td>
+                    <td class="admin-username-cell ${isMainAdmin ? '' : 'is-hidden'}">${escapeHtml(admin.username || '-')}</td>
+                    <td>${escapeHtml(admin.createdByName || 'System')}</td>
                     <td>${escapeHtml(admin.email || '-')}</td>
                     <td>${escapeHtml(admin.phoneNumber || '-')}</td>
                     <td><span class="badge ${admin.active ? 'badge-success' : 'badge-warning'}">${admin.active ? 'Active' : 'Inactive'}</span></td>
                     <td>${escapeHtml(createdAt)}</td>
-                    <td class="table-actions">
+                    <td class="table-actions admin-actions-cell ${showActions ? '' : 'is-hidden'}">
+                        ${canEdit ? `
                         <button class="btn btn-small" onclick="editAdmin('${admin.userId}')">
                             <i class="fas fa-edit"></i>
-                        </button>
+                        </button>` : ''}
+                        ${canManage ? `
                         <button class="btn ${toggleClass} btn-small" onclick="toggleAdminStatus('${admin.userId}', ${admin.active ? 'false' : 'true'})" title="${toggleLabel}">
                             <i class="fas ${toggleIcon}"></i>
                         </button>
-                        ${canDelete ? `
                         <button class="btn btn-danger btn-small" onclick="deleteAdmin('${admin.userId}')">
                             <i class="fas fa-trash"></i>
                         </button>` : `
@@ -760,7 +799,7 @@ async function loadAdmins() {
             `;
             }).join('');
         } else {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center">No admins found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center">No admins found</td></tr>';
         }
     } catch (error) {
         showToast(error.message || 'Failed to load admins', 'error');
@@ -769,6 +808,12 @@ async function loadAdmins() {
 
 async function addAdmin(event) {
     event.preventDefault();
+
+    if (!isMainAdmin) {
+        showToast('Only the main admin can manage admin accounts', 'warning');
+        navigateToAdminSection('admins');
+        return;
+    }
 
     const password = document.getElementById('adminPassword').value;
     const confirmPassword = document.getElementById('adminPasswordConfirm').value;
@@ -805,6 +850,13 @@ async function addAdmin(event) {
 }
 
 async function editAdmin(adminId) {
+    if (!isMainAdmin) {
+        showToast('Only the main admin can manage admin accounts', 'warning');
+        return;
+    }
+
+    const currentAdminId = api.getCurrentUser()?.userId || '';
+
     const adminPassword = window.prompt('Enter admin password to edit this admin:');
     if (adminPassword === null) {
         return;
@@ -834,6 +886,7 @@ async function editAdmin(adminId) {
         document.getElementById('editAdminEmail').value = admin.email || '';
         document.getElementById('editAdminPhone').value = admin.phoneNumber || '';
         document.getElementById('editAdminActive').value = admin.active ? 'true' : 'false';
+        document.getElementById('editAdminActive').disabled = admin.userId === currentAdminId;
         document.getElementById('editAdminPassword').value = '';
         document.getElementById('editAdminApprovalPassword').value = editAdminApprovalPassword;
         navigateToAdminSection('edit-admin');
@@ -844,6 +897,12 @@ async function editAdmin(adminId) {
 
 async function updateAdmin(event) {
     event.preventDefault();
+    if (!isMainAdmin) {
+        showToast('Only the main admin can manage admin accounts', 'warning');
+        navigateToAdminSection('admins');
+        return;
+    }
+
     if (!editingAdminId) {
         showToast('Admin context missing', 'error');
         navigateToAdminSection('admins');
@@ -884,6 +943,16 @@ async function updateAdmin(event) {
 }
 
 async function toggleAdminStatus(adminId, nextActive) {
+    if (!isMainAdmin) {
+        showToast('Only the main admin can manage admin accounts', 'warning');
+        return;
+    }
+    const currentAdminId = api.getCurrentUser()?.userId || '';
+    if (adminId === currentAdminId) {
+        showToast('Main admin cannot change their own activation status', 'warning');
+        return;
+    }
+
     const adminPassword = window.prompt(`Enter admin password to ${nextActive ? 'activate' : 'deactivate'} this admin:`);
     if (adminPassword === null) {
         return;
@@ -908,6 +977,16 @@ async function toggleAdminStatus(adminId, nextActive) {
 }
 
 async function deleteAdmin(adminId) {
+    if (!isMainAdmin) {
+        showToast('Only the main admin can manage admin accounts', 'warning');
+        return;
+    }
+    const currentAdminId = api.getCurrentUser()?.userId || '';
+    if (adminId === currentAdminId) {
+        showToast('Main admin cannot delete their own account', 'warning');
+        return;
+    }
+
     const confirmed = window.confirm('Are you sure you want to delete this admin?');
     if (!confirmed) {
         return;
@@ -953,6 +1032,9 @@ async function loadCustomers() {
                     <td>
                         <button class="btn btn-small" onclick="editCustomer('${customer.userId}')">
                             <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn ${customer.active ? 'btn-danger' : 'btn-success'} btn-small" onclick="toggleCustomerStatus('${customer.userId}', ${customer.active ? 'false' : 'true'})">
+                            <i class="fas ${customer.active ? 'fa-ban' : 'fa-check'}"></i>
                         </button>
                         <button class="btn btn-danger btn-small" onclick="deleteCustomer('${customer.userId}')">
                             <i class="fas fa-trash"></i>
@@ -1115,6 +1197,9 @@ async function loadDrivers() {
                     <td>
                         <button class="btn btn-small" onclick="editDriver('${driver.driverId}')">
                             <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn ${driver.status === 'OFF_DUTY' ? 'btn-success' : 'btn-danger'} btn-small" onclick="toggleDriverStatus('${driver.driverId}', '${driver.status}')">
+                            <i class="fas ${driver.status === 'OFF_DUTY' ? 'fa-check' : 'fa-ban'}"></i>
                         </button>
                         <button class="btn btn-danger btn-small" onclick="deleteDriver('${driver.driverId}')">
                             <i class="fas fa-trash"></i>
@@ -1743,6 +1828,32 @@ async function deleteDriver(driverId) {
     }
 }
 
+async function toggleDriverStatus(driverId, currentStatus) {
+    const nextStatus = currentStatus === 'OFF_DUTY' ? 'AVAILABLE' : 'OFF_DUTY';
+    const actionLabel = nextStatus === 'AVAILABLE' ? 'activate' : 'deactivate';
+    const adminPassword = window.prompt(`Enter admin password to ${actionLabel} this driver:`);
+    if (adminPassword === null) {
+        return;
+    }
+    if (!adminPassword.trim()) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.put(`/admin/drivers/${driverId}/status`, {
+            adminPassword: adminPassword.trim(),
+            status: nextStatus
+        });
+        if (response.success) {
+            showToast(`Driver ${actionLabel}d successfully`, 'success');
+            loadDrivers();
+        }
+    } catch (error) {
+        showToast(error.message || 'Failed to update driver status', 'error');
+    }
+}
+
 async function editCustomer(customerId) {
     const adminPassword = window.prompt('Enter admin password to edit this customer:');
     if (adminPassword === null) {
@@ -1846,6 +1957,31 @@ async function deleteCustomer(customerId) {
         }
     } catch (error) {
         showToast(error.message, 'error');
+    }
+}
+
+async function toggleCustomerStatus(customerId, nextActive) {
+    const actionLabel = nextActive ? 'activate' : 'deactivate';
+    const adminPassword = window.prompt(`Enter admin password to ${actionLabel} this customer:`);
+    if (adminPassword === null) {
+        return;
+    }
+    if (!adminPassword.trim()) {
+        showToast('Admin password is required', 'error');
+        return;
+    }
+
+    try {
+        const response = await api.put(`/admin/customers/${customerId}`, {
+            adminPassword: adminPassword.trim(),
+            active: nextActive
+        });
+        if (response.success) {
+            showToast(`Customer ${actionLabel}d successfully`, 'success');
+            loadCustomers();
+        }
+    } catch (error) {
+        showToast(error.message || 'Failed to update customer status', 'error');
     }
 }
 

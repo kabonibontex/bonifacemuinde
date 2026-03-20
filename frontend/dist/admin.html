@@ -134,7 +134,7 @@
                         <button class="btn btn-outline" onclick="return navigateToAdminSection('dashboard')">
                             <i class="fas fa-times"></i> Exit
                         </button>
-                        <button class="btn btn-primary" onclick="return navigateToAdminSection('add-admin')">
+                        <button class="btn btn-primary" id="addAdminButton" onclick="return navigateToAdminSection('add-admin')">
                             <i class="fas fa-plus"></i> Add Admin
                         </button>
                     </div>
@@ -145,16 +145,17 @@
                             <tr>
                                 <th>Admin ID</th>
                                 <th>Full Name</th>
-                                <th>Username</th>
+                                <th id="adminsUsernameHeader">Username</th>
+                                <th>Created By</th>
                                 <th>Email</th>
                                 <th>Phone</th>
                                 <th>Status</th>
                                 <th>Created</th>
-                                <th>Actions</th>
+                                <th id="adminsActionsHeader">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="adminsBody">
-                            <tr><td colspan="8" class="text-center">Loading...</td></tr>
+                            <tr><td colspan="9" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -201,7 +202,12 @@
 
             <!-- Edit Admin Section -->
             <div id="edit-admin-section" class="dashboard-section">
-                <h2>Edit Admin</h2>
+                <div class="section-header">
+                    <h2>Edit Admin</h2>
+                    <button class="btn btn-outline" onclick="return navigateToAdminSection('admins')">
+                        <i class="fas fa-times"></i> Back
+                    </button>
+                </div>
                 <div class="assignment-form">
                     <form id="editAdminForm" onsubmit="updateAdmin(event)">
                         <div class="form-group">
