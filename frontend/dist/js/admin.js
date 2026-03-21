@@ -592,6 +592,7 @@ async function loadShipmentManagement() {
                 return `
                 <tr>
                     <td>${row.shipmentId || '-'}</td>
+                    <td>${row.customerName || '-'}</td>
                     <td>${row.plateNumber || '-'}</td>
                     <td>${row.driverName || '-'}</td>
                     <td><span class="badge ${assignmentStatus === 'Assigned' ? 'badge-success' : 'badge-warning'}">${assignmentStatus}</span></td>
@@ -610,7 +611,7 @@ async function loadShipmentManagement() {
             `;
             }).join('');
         } else {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center">No shipments found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center">No shipments found</td></tr>';
         }
     } catch (error) {
         console.error('Error loading shipment management:', error);

@@ -7,6 +7,7 @@ import lombok.Data;
 @AllArgsConstructor
 public class AdminShipmentManagementResponse {
     private String shipmentId;
+    private String customerName;
     private String plateNumber;
     private String driverName;
     private String assignmentStatus;

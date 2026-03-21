@@ -741,23 +741,30 @@ function buildDriverReceiptDocument(data) {
   <style>
     body { font-family: "Courier New", Courier, monospace; margin: 24px; color: #111827; }
     .receipt { border: 1px solid #e5e7eb; padding: 24px; border-radius: 12px; max-width: 800px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .header { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; text-align: center; background: #0f2453; color: #f9fafb; padding: 16px; border-radius: 12px; }
+    .brand { max-width: 360px; }
+    .brand-name { font-size: 20px; font-weight: 700; color: #f9fafb; }
+    .brand-subtitle { font-size: 12px; color: #e5e7eb; margin-top: 4px; }
     .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #6b7280; margin: 0 0 6px; }
     .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #10b981; color: white; }
     .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
     .list li span { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
     .list li strong { font-size: 15px; }
-    .footer { margin-top: 24px; font-size: 12px; color: #6b7280; text-align: center; }
+    .footer { margin-top: 24px; font-size: 12px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+    .footer-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .footer-bottom { margin-top: 10px; font-size: 12px; color: #6b7280; }
     @media print { body { margin: 0; } .receipt { border: none; box-shadow: none; } }
   </style>
 </head>
 <body>
   <div class="receipt">
     <div class="header">
-      <div>
-        <p class="label">Shipment Receipt</p>
-        <h2>${safe(data.shipmentId)}</h2>
+      <div class="brand">
+        <div class="brand-name">PortLink</div>
+        <div class="brand-subtitle">Port Management System</div>
       </div>
+      <p class="label">Shipment Receipt</p>
+      <h2>${safe(data.shipmentId)}</h2>
       <div class="badge">Payment Confirmed</div>
     </div>
     <ul class="list">
@@ -773,7 +780,12 @@ function buildDriverReceiptDocument(data) {
       <li><span>Origin Port</span><strong>${safe(data.originPort)}</strong></li>
       <li><span>Destination Port</span><strong>${safe(data.destinationPort)}</strong></li>
     </ul>
-    <div class="footer">PortLink Shipment Receipt</div>
+    <div class="footer">
+      <div class="footer-top">
+        <div class="brand-name">Port<span>Link</span></div>
+      </div>
+      <div class="footer-bottom">&copy; 2026 PortLink System. All rights reserved. | Boniface Muinde</div>
+    </div>
   </div>
 </body>
 </html>`;
@@ -827,6 +839,12 @@ async function generateDriverReceiptPdf(data) {
     let currentY = 60;
     const lineGap = 18;
 
+    doc.setFontSize(18);
+    doc.text('PortLink', marginX, currentY);
+    currentY += 16;
+    doc.setFontSize(10);
+    doc.text('Port Management System', marginX, currentY);
+    currentY += lineGap;
     doc.setFontSize(16);
     doc.text(`Receipt: ${data.shipmentId}`, marginX, currentY);
     currentY += lineGap + 8;
@@ -864,6 +882,8 @@ async function generateDriverReceiptPdf(data) {
         }
     });
 
+    doc.setFontSize(9);
+    doc.text('© 2026 PortLink System. All rights reserved. | Boniface Muinde', marginX, 820);
     doc.save(`receipt_${data.shipmentId || 'shipment'}.pdf`);
 }
 
@@ -1413,6 +1433,8 @@ async function loadPaymentHistory() {
         const user = api.getCurrentUser();
         const response = await api.get(`/driver/payments?driverId=${user.userId}`);
         const payments = sortByLatest(responsePayload(response) || []);
+        const earningsResponse = await api.get(`/driver/earnings?driverId=${user.userId}`);
+        const earnings = responsePayload(earningsResponse) || {};
         
         const paymentTableHeadRow = document.querySelector('#paymentHistory thead tr');
         if (paymentTableHeadRow) {
@@ -1426,6 +1448,28 @@ async function loadPaymentHistory() {
         }
 
         const tbody = document.getElementById('paymentHistoryBody');
+        const earningsBody = document.getElementById('driverEarningsBody');
+        const toAmount = (value) => Number(value) || 0;
+        const parsePaymentDate = (value) => {
+            const parsed = new Date(value);
+            return Number.isNaN(parsed.getTime()) ? null : parsed;
+        };
+        const now = new Date();
+        const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const weeklyTotal = payments.reduce((sum, payment) => {
+            const date = parsePaymentDate(payment.date);
+            if (!date || date < weekStart) return sum;
+            return sum + toAmount(payment.amountPaid);
+        }, 0);
+        const monthlyTotal = payments.reduce((sum, payment) => {
+            const date = parsePaymentDate(payment.date);
+            if (!date || date < monthStart) return sum;
+            return sum + toAmount(payment.amountPaid);
+        }, 0);
+        const monthlyEarnings = toAmount(earnings.monthlyPay);
+        const allowance = toAmount(earnings.allowance);
+        const grossTotal = toAmount(earnings.totalEarned);
         
         if (responseSucceeded(response) && payments.length > 0) {
             tbody.innerHTML = payments.map(payment => `
@@ -1439,6 +1483,18 @@ async function loadPaymentHistory() {
             `).join('');
         } else {
             tbody.innerHTML = '<tr><td colspan="5" class="text-center">No payment history found</td></tr>';
+        }
+
+        if (earningsBody) {
+            earningsBody.innerHTML = `
+                <tr>
+                    <td>KES ${monthlyEarnings.toLocaleString()}</td>
+                    <td>KES ${allowance.toLocaleString()}</td>
+                    <td>KES ${weeklyTotal.toLocaleString()}</td>
+                    <td>KES ${monthlyTotal.toLocaleString()}</td>
+                    <td>KES ${grossTotal.toLocaleString()}</td>
+                </tr>
+            `;
         }
     } catch (error) {
         console.error('Error loading payments:', error);

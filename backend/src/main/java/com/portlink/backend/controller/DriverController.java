@@ -280,6 +280,13 @@ public class DriverController {
         Map<String, Object> response = new HashMap<>();
         response.put("driverId", driverId);
         response.put("totalEarned", driver.getTotalEarned());
+        response.put("monthlyPay", driver.getMonthlyPay());
+        response.put("allowance", driver.getAllowance());
+        response.put("currentPeriodTotalPay", driver.getCurrentPeriodTotalPay());
+        response.put("currentPeriodAssignedDays", driver.getCurrentPeriodAssignedDays());
+        response.put("paymentMonth", driver.getPaymentMonth());
+        response.put("paymentYear", driver.getPaymentYear());
+        response.put("earningsUpdatedAt", driver.getEarningsUpdatedAt());
         return ResponseEntity.ok(ApiResponse.success("Driver earnings retrieved", response));
     }
 

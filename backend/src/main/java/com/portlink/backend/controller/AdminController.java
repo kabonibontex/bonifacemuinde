@@ -951,14 +951,25 @@ public class AdminController {
             Truck truck = shipment.getTruckId() != null
                     ? truckRepository.findByTruckId(shipment.getTruckId()).orElse(null)
                     : null;
+            User customer = shipment.getCustomerId() != null
+                    ? userRepository.findByUserId(shipment.getCustomerId()).orElse(null)
+                    : null;
 
             boolean isAssigned = (shipment.getDriverId() != null && !shipment.getDriverId().isBlank())
                     || (shipment.getTruckId() != null && !shipment.getTruckId().isBlank());
             String assignmentStatus = isAssigned ? "Assigned" : "Not assigned";
             String shipmentStatus = shipment.getStatus() != null ? shipment.getStatus().name() : "PENDING";
+            String customerName = customer != null
+                    ? (customer.getFullName() != null && !customer.getFullName().isBlank()
+                        ? customer.getFullName()
+                        : (customer.getUsername() != null && !customer.getUsername().isBlank()
+                            ? customer.getUsername()
+                            : customer.getUserId()))
+                    : "-";
 
             rows.add(new AdminShipmentManagementResponse(
                     shipment.getShipmentId(),
+                    customerName,
                     truck != null ? truck.getPlateNumber() : "-",
                     driver != null ? driver.getName() : "-",
                     assignmentStatus,
