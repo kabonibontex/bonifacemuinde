@@ -952,12 +952,20 @@ public class AdminController {
                     ? truckRepository.findByTruckId(shipment.getTruckId()).orElse(null)
                     : null;
 
+            boolean isAssigned = (shipment.getDriverId() != null && !shipment.getDriverId().isBlank())
+                    || (shipment.getTruckId() != null && !shipment.getTruckId().isBlank());
+            String assignmentStatus = isAssigned ? "Assigned" : "Not assigned";
+            String shipmentStatus = shipment.getStatus() != null ? shipment.getStatus().name() : "PENDING";
+
             rows.add(new AdminShipmentManagementResponse(
                     shipment.getShipmentId(),
                     truck != null ? truck.getPlateNumber() : "-",
                     driver != null ? driver.getName() : "-",
+                    assignmentStatus,
                     shipment.getContainerNumber(),
-                    shipment.isPaymentConfirmed() ? "Paid" : "Pending"
+                    shipmentStatus,
+                    shipment.isPaymentConfirmed() ? "Paid" : "Pending",
+                    shipment.getCreatedAt()
             ));
         }
         return ResponseEntity.ok(ApiResponse.success("Shipment management retrieved", rows));

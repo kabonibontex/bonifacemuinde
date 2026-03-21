@@ -465,151 +465,6 @@ function startTableSearchObserver() {
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
-const FORM_BACK_BUTTON_STYLE_ID = 'form-back-button-styles';
-
-function ensureFormBackStyles() {
-  if (document.getElementById(FORM_BACK_BUTTON_STYLE_ID)) {
-    return;
-  }
-
-  const style = document.createElement('style');
-  style.id = FORM_BACK_BUTTON_STYLE_ID;
-  style.textContent = `
-    .has-back-button {
-      position: relative;
-    }
-
-    .form-back-btn {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1px solid var(--border-color, #dee2e6);
-      background: #fff;
-      color: var(--dark-color, #343a40);
-      font-size: 18px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: var(--shadow, 0 2px 10px rgba(0,0,0,0.1));
-      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-      z-index: 5;
-    }
-
-    .form-back-btn:hover {
-      border-color: var(--danger-color, #dc3545);
-      color: var(--danger-color, #dc3545);
-      transform: scale(1.03);
-    }
-
-    .form-back-btn:focus {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(30, 60, 114, 0.15);
-    }
-
-    @media (max-width: 480px) {
-      .form-back-btn {
-        top: 8px;
-        right: 8px;
-        width: 28px;
-        height: 28px;
-        font-size: 16px;
-      }
-    }
-  `;
-  document.head.appendChild(style);
-}
-
-function handleFormBackClick(form) {
-  const modal = form.closest('.modal');
-  if (modal) {
-    const close = modal.querySelector('.modal-close');
-    if (close) {
-      close.click();
-      return;
-    }
-    modal.classList.remove('active');
-    return;
-  }
-
-  if (window.history.length > 1) {
-    window.history.back();
-    return;
-  }
-
-  window.location.href = '/';
-}
-
-function ensureFormBackButton(form) {
-  if (!form || form.dataset.backButtonReady === 'true') {
-    return;
-  }
-
-  if (form.dataset.noBackButton === 'true' || form.hasAttribute('data-no-back-button')) {
-    return;
-  }
-
-  ensureFormBackStyles();
-  form.classList.add('has-back-button');
-
-  const existing = form.querySelector('.form-back-btn');
-  if (!existing) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'form-back-btn';
-    button.setAttribute('aria-label', 'Back');
-    button.setAttribute('title', 'Back');
-    button.textContent = '×';
-    button.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      handleFormBackClick(form);
-    });
-    form.prepend(button);
-  }
-
-  form.dataset.backButtonReady = 'true';
-}
-
-function setupFormBackButtons(root = document) {
-  root.querySelectorAll('form').forEach((form) => {
-    ensureFormBackButton(form);
-  });
-}
-
-let formBackObserverStarted = false;
-function startFormBackObserver() {
-  if (formBackObserverStarted || !document.body) {
-    return;
-  }
-
-  formBackObserverStarted = true;
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      mutation.addedNodes.forEach((node) => {
-        if (!(node instanceof Element)) {
-          return;
-        }
-        if (node.matches && node.matches('form')) {
-          ensureFormBackButton(node);
-          return;
-        }
-        if (node.querySelectorAll) {
-          node.querySelectorAll('form').forEach((form) => {
-            ensureFormBackButton(form);
-          });
-        }
-      });
-    });
-  });
-
-  observer.observe(document.body, { childList: true, subtree: true });
-}
-
 const PASSWORD_TOGGLE_STYLE_ID = 'password-toggle-styles';
 
 function ensurePasswordToggleStyles() {
@@ -762,16 +617,12 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     setupTableSearch();
     startTableSearchObserver();
-    setupFormBackButtons();
-    startFormBackObserver();
     setupPasswordToggles();
     startPasswordToggleObserver();
   });
 } else {
   setupTableSearch();
   startTableSearchObserver();
-  setupFormBackButtons();
-  startFormBackObserver();
   setupPasswordToggles();
   startPasswordToggleObserver();
 }

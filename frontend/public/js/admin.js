@@ -582,18 +582,21 @@ async function loadShipmentManagement() {
         if (!tbody) return;
 
         if (response.success && Array.isArray(response.data) && response.data.length > 0) {
-            const sorted = sortByLatest(response.data).sort((a, b) => {
-                if (a.active === b.active) {
-                    return 0;
-                }
-                return a.active ? -1 : 1;
-            });
-            tbody.innerHTML = sorted.map(row => `
+            const sorted = sortByLatest(response.data);
+            tbody.innerHTML = sorted.map(row => {
+                const assignmentStatus = row.assignmentStatus
+                    || ((row.driverName && row.driverName !== '-') || (row.plateNumber && row.plateNumber !== '-')
+                        ? 'Assigned'
+                        : 'Not assigned');
+                const shipmentStatus = String(row.shipmentStatus || '').toUpperCase() || 'PENDING';
+                return `
                 <tr>
                     <td>${row.shipmentId || '-'}</td>
                     <td>${row.plateNumber || '-'}</td>
                     <td>${row.driverName || '-'}</td>
+                    <td><span class="badge ${assignmentStatus === 'Assigned' ? 'badge-success' : 'badge-warning'}">${assignmentStatus}</span></td>
                     <td>${row.containerNumber || '-'}</td>
+                    <td><span class="badge badge-${getStatusClass(shipmentStatus)}">${formatShipmentStatus(shipmentStatus)}</span></td>
                     <td><span class="badge ${row.payment === 'Paid' ? 'badge-success' : 'badge-warning'}">${row.payment || 'Pending'}</span></td>
                     <td>
                         <button class="btn btn-small" onclick="openReassignShipment('${row.shipmentId}')">
@@ -604,9 +607,10 @@ async function loadShipmentManagement() {
                         </button>
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         } else {
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center">No shipments found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center">No shipments found</td></tr>';
         }
     } catch (error) {
         console.error('Error loading shipment management:', error);
@@ -2301,4 +2305,3 @@ function formatReport(data) {
         <p>Pending: ${data.pending || 0}</p>
     `;
 }
-
