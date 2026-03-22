@@ -12,6 +12,8 @@ public interface DriverRepository extends MongoRepository<Driver, String> {
     Optional<Driver> findByDriverId(String driverId);
     Optional<Driver> findByUsername(String username);
     Optional<Driver> findByEmail(String email);
+    Optional<Driver> findByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCase(String email);
     Optional<Driver> findByPhoneNumber(String phoneNumber);
     Optional<Driver> findByResetToken(String resetToken);
     boolean existsByUsername(String username);

@@ -131,24 +131,10 @@ async function handleRegister(event) {
             return;
         }
 
-        const loginResponse = await api.login(userData.username, userData.password);
-        if (loginResponse?.success && loginResponse?.data) {
-            localStorage.setItem('token', loginResponse.data.token);
-            localStorage.setItem('user', JSON.stringify(loginResponse.data));
-            showToast('Registration successful! Redirecting...', 'success');
-            setTimeout(() => {
-                redirectToDashboard(loginResponse.data.role);
-            }, 1200);
-            return;
-        }
-
-        showToast(response.message || 'Registration successful! Please login.', 'success');
-
-        // Fallback to login tab if auto-login fails
+        showToast(response.message || 'Registration successful! Redirecting to login...', 'success');
         setTimeout(() => {
-            switchTab('login');
-            event.target.reset();
-        }, 2000);
+            window.location.href = '/login.html';
+        }, 1200);
     } catch (error) {
         showToast(error?.message || 'Registration failed. Please try again.', 'error');
     } finally {

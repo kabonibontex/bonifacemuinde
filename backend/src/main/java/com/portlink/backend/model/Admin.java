@@ -20,6 +20,7 @@ public class Admin {
     private String username;
 
     private String password;
+    @Indexed(unique = true, sparse = true)
     private String email;
     private String phoneNumber;
     private String fullName;

@@ -22,6 +22,7 @@ public class Driver {
     private String name;
     private String phoneNumber;
     private String licenseNumber;
+    @Indexed(unique = true, sparse = true)
     private String email;
     private String avatarBase64;
     private String assignedTruckId;

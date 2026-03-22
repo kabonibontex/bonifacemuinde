@@ -139,6 +139,21 @@
     margin-bottom: 0;
 }
 
+#receipt-section .section-header h2 {
+    text-align: left;
+    font-family: "Times New Roman", Times, serif;
+}
+
+#receipt-section .receipt-header {
+    align-items: center;
+    text-align: center;
+}
+
+#receipt-section .receipt-header .receipt-label,
+#receipt-section .receipt-header h3 {
+    font-family: "Times New Roman", Times, serif;
+}
+
 .section-exit-btn {
     white-space: nowrap;
 }
@@ -271,6 +286,34 @@
     padding: 15px;
     background: white;
     border-radius: 5px;
+}
+
+.tracking-live-status {
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.tracking-live-status.is-live {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.tracking-live-status.is-reconnecting {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.tracking-live-status.is-polling {
+    background: #e0f2fe;
+    color: #075985;
 }
 
 /* Shipment History */

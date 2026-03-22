@@ -21,6 +21,21 @@
     margin-bottom: 0;
 }
 
+#receipt-section .section-header h2 {
+    text-align: left;
+    font-family: "Times New Roman", Times, serif;
+}
+
+#receipt-section .receipt-header {
+    align-items: center;
+    text-align: center;
+}
+
+#receipt-section .receipt-header .receipt-label,
+#receipt-section .receipt-header h3 {
+    font-family: "Times New Roman", Times, serif;
+}
+
 .section-exit-btn {
     white-space: nowrap;
 }

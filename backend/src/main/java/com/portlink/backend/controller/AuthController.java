@@ -44,11 +44,36 @@ public class AuthController {
     
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+        String username = loginRequest.getUsername() == null ? "" : loginRequest.getUsername().trim();
+        String password = loginRequest.getPassword() == null ? "" : loginRequest.getPassword();
+
+        if (username.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Username is required"
+            ));
+        }
+
+        AuthCandidate candidate = resolveAuthCandidate(username);
+        if (candidate == null) {
+            return ResponseEntity.status(401).body(Map.of(
+                "success", false,
+                "message", "User doesn't exist"
+            ));
+        }
+
+        if (!passwordEncoder.matches(password, candidate.passwordHash)) {
+            return ResponseEntity.status(401).body(Map.of(
+                "success", false,
+                "message", "Incorrect password"
+            ));
+        }
+
         try {
             authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                    loginRequest.getUsername(),
-                    loginRequest.getPassword()
+                    username,
+                    password
                 )
             );
         } catch (Exception ex) {
@@ -60,7 +85,7 @@ public class AuthController {
 
         Map<String, Object> response;
         try {
-            response = buildLoginResponse(loginRequest.getUsername());
+            response = buildLoginResponse(username);
         } catch (Exception ex) {
             return ResponseEntity.status(401).body(Map.of(
                 "success", false,
@@ -98,12 +123,20 @@ public class AuthController {
                 "message", "Username already exists"
             ));
         }
+
+        String email = normalizeEmail(registerRequest.getEmail());
+        if (email != null && emailExistsAnywhere(email)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Email exists, add a new email."
+            ));
+        }
         
         User user = new User();
         user.setUserId("USR-" + UUID.randomUUID().toString().substring(0, 8));
         user.setUsername(registerRequest.getUsername());
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
-        user.setEmail(registerRequest.getEmail());
+        user.setEmail(email);
         user.setPhoneNumber(registerRequest.getPhoneNumber());
         user.setFullName(registerRequest.getFullName());
         user.setRole(requestedRole);
@@ -123,6 +156,39 @@ public class AuthController {
         return userRepository.existsByUsername(username)
                 || driverRepository.existsByUsername(username)
                 || adminRepository.existsByUsername(username);
+    }
+
+    private boolean emailExistsAnywhere(String email) {
+        return userRepository.existsByEmailIgnoreCase(email)
+                || driverRepository.existsByEmailIgnoreCase(email)
+                || adminRepository.existsByEmailIgnoreCase(email);
+    }
+
+    private String normalizeEmail(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isBlank()) {
+            return null;
+        }
+        return trimmed.toLowerCase();
+    }
+
+    private AuthCandidate resolveAuthCandidate(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> new AuthCandidate(user.getPassword()))
+                .or(() -> driverRepository.findByUsername(username).map(driver -> new AuthCandidate(driver.getPassword())))
+                .or(() -> adminRepository.findByUsername(username).map(admin -> new AuthCandidate(admin.getPassword())))
+                .orElse(null);
+    }
+
+    private static final class AuthCandidate {
+        private final String passwordHash;
+
+        private AuthCandidate(String passwordHash) {
+            this.passwordHash = passwordHash;
+        }
     }
 
     private Map<String, Object> buildLoginResponse(String username) {

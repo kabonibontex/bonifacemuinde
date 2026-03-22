@@ -103,10 +103,12 @@ const api = {
           : null;
 
         if (response.status === 401) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          window.location.href = '/login';
-          return Promise.reject('Unauthorized');
+          if (!endpoint.startsWith('/auth/')) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+            return Promise.reject('Unauthorized');
+          }
         }
 
         if (!response.ok) {

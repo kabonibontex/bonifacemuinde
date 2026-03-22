@@ -11,9 +11,9 @@
                 <li><a href="?section=shipments" data-section="shipments" onclick="return navigateToDriverSection('shipments')"><i class="fas fa-box"></i> My Shipments</a></li>
                 <li><a href="?section=checkout" data-section="checkout" onclick="return navigateToDriverSection('checkout')"><i class="fas fa-clipboard-check"></i> Checkout Shipment</a></li>
                 <li><a href="?section=updates" data-section="updates" onclick="return navigateToDriverSection('updates')"><i class="fas fa-map-marker-alt"></i> Update Status</a></li>
-                <li><a href="?section=gps" data-section="gps" onclick="return navigateToDriverSection('gps')"><i class="fas fa-route"></i> GPS</a></li>
+                <li><a href="?section=gps" data-section="gps" onclick="return navigateToDriverSection('gps')"><i class="fas fa-route"></i> ETA Update</a></li>
                 <li><a href="?section=unlock" data-section="unlock" onclick="return navigateToDriverSection('unlock')"><i class="fas fa-lock"></i> Request Unlock Code</a></li>
-                <li><a href="?section=payments" data-section="payments" onclick="return navigateToDriverSection('payments')"><i class="fas fa-money-bill"></i> Payment History</a></li>
+                <li><a href="?section=payments" data-section="payments" onclick="return navigateToDriverSection('payments')"><i class="fas fa-money-bill"></i> Driver Payment</a></li>
                 <li><a href="?section=receipt" data-section="receipt" onclick="return navigateToDriverSection('receipt')"><i class="fas fa-receipt"></i> Print Receipt</a></li>
                 <li><a href="?section=statistics" data-section="statistics" onclick="return navigateToDriverSection('statistics')"><i class="fas fa-chart-line"></i> My Statistics</a></li>
             </ul>
@@ -252,9 +252,9 @@
                 </div>
             </div>
 
-            <!-- Payment History Section -->
+            <!-- Driver Payment Section -->
             <div id="payments-section" class="dashboard-section">
-                <h2>Payment History</h2>
+                <h2>Driver Payment</h2>
                 <div class="table-responsive">
                     <table id="paymentHistory">
                         <thead>
@@ -271,25 +271,25 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="recent-section" style="margin-top: 16px;">
-                    <h3>Driver Earnings Summary</h3>
-                    <div class="table-responsive">
-                        <table id="driverEarningsTable">
-                            <thead>
-                                <tr>
-                                    <th>Monthly Earnings</th>
-                                    <th>Allowance</th>
-                                    <th>Weekly Total</th>
-                                    <th>Monthly Total</th>
-                                    <th>Gross Total</th>
-                                </tr>
-                            </thead>
-                            <tbody id="driverEarningsBody">
-                                <tr><td colspan="5" class="text-center">Loading...</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+            <div class="recent-section" style="margin-top: 16px;">
+                <h3>Driver Earning Salary</h3>
+                <div class="table-responsive">
+                    <table id="driverEarningsTable">
+                        <thead>
+                            <tr>
+                                <th>Monthly Earnings</th>
+                                <th>Monthly Pay</th>
+                                <th>Allowance</th>
+                                <th>Weekly Total</th>
+                                <th>Monthly Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driverEarningsBody">
+                            <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
                 </div>
+            </div>
             </div>
 
             <!-- Print Receipt Section -->
@@ -390,9 +390,6 @@
                     <div class="receipt-actions">
                         <button id="driverReceiptPrintBtn" class="btn btn-outline" type="button" onclick="printDriverReceipt()" disabled>
                             <i class="fas fa-print"></i> Print
-                        </button>
-                        <button id="driverReceiptDownloadBtn" class="btn btn-success" type="button" onclick="downloadDriverReceipt()" disabled>
-                            <i class="fas fa-download"></i> Download Receipt
                         </button>
                     </div>
                 </div>

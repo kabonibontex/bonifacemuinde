@@ -76,9 +76,18 @@ public class AdminController {
                 || adminRepository.existsByUsername(driver.getUsername())) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Username already exists"));
         }
+        String email = normalizeEmail(driver.getEmail());
+        if (email != null) {
+            if (userRepository.existsByEmailIgnoreCase(email)
+                    || driverRepository.existsByEmailIgnoreCase(email)
+                    || adminRepository.existsByEmailIgnoreCase(email)) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Email exists, add a new email."));
+            }
+        }
 
         driver.setDriverId("DRV-" + UUID.randomUUID().toString().substring(0, 8));
         driver.setPassword(passwordEncoder.encode(driver.getLicenseNumber()));
+        driver.setEmail(email);
         driver.setStatus(DriverStatus.AVAILABLE);
         driver.setTotalEarned(0);
         driver.setMonthlyPay(0);
@@ -165,12 +174,12 @@ public class AdminController {
             return ResponseEntity.badRequest().body(ApiResponse.error("Username already exists"));
         }
 
-        String email = request.getEmail() == null ? "" : request.getEmail().trim();
-        if (!email.isBlank()) {
-            if (userRepository.findByEmail(email).isPresent()
-                    || driverRepository.findByEmail(email).isPresent()
-                    || adminRepository.findByEmail(email).isPresent()) {
-                return ResponseEntity.badRequest().body(ApiResponse.error("Email already exists"));
+        String email = normalizeEmail(request.getEmail());
+        if (email != null) {
+            if (userRepository.existsByEmailIgnoreCase(email)
+                    || driverRepository.existsByEmailIgnoreCase(email)
+                    || adminRepository.existsByEmailIgnoreCase(email)) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("Email exists, add a new email."));
             }
         }
 
@@ -179,7 +188,7 @@ public class AdminController {
         admin.setUsername(username);
         admin.setPassword(passwordEncoder.encode(request.getPassword()));
         admin.setFullName(request.getFullName().trim());
-        admin.setEmail(email.isBlank() ? null : email);
+        admin.setEmail(email);
 
         String phoneNumber = request.getPhoneNumber() == null ? "" : request.getPhoneNumber().trim();
         admin.setPhoneNumber(phoneNumber.isBlank() ? null : phoneNumber);
@@ -241,17 +250,21 @@ public class AdminController {
             target.setFullName(request.getFullName().trim());
         }
 
-        if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            String email = request.getEmail().trim();
-            Admin conflictingAdmin = adminRepository.findByEmail(email).orElse(null);
-            User conflictingCustomer = userRepository.findByEmail(email).orElse(null);
-            Driver conflictingDriver = driverRepository.findByEmail(email).orElse(null);
-            if ((conflictingAdmin != null && !Objects.equals(conflictingAdmin.getId(), target.getId()))
-                    || conflictingCustomer != null
-                    || conflictingDriver != null) {
-                return ResponseEntity.badRequest().body(ApiResponse.error("Email already exists"));
+        if (request.getEmail() != null) {
+            String email = normalizeEmail(request.getEmail());
+            if (email != null) {
+                Admin conflictingAdmin = adminRepository.findByEmailIgnoreCase(email).orElse(null);
+                User conflictingCustomer = userRepository.findByEmailIgnoreCase(email).orElse(null);
+                Driver conflictingDriver = driverRepository.findByEmailIgnoreCase(email).orElse(null);
+                if ((conflictingAdmin != null && !Objects.equals(conflictingAdmin.getId(), target.getId()))
+                        || conflictingCustomer != null
+                        || conflictingDriver != null) {
+                    return ResponseEntity.badRequest().body(ApiResponse.error("Email exists, add a new email."));
+                }
+                target.setEmail(email);
+            } else {
+                target.setEmail(null);
             }
-            target.setEmail(email);
         }
 
         if (request.getPhoneNumber() != null) {
@@ -326,6 +339,17 @@ public class AdminController {
         return admin != null
                 && admin.getUsername() != null
                 && admin.getUsername().equalsIgnoreCase("bonny");
+    }
+
+    private String normalizeEmail(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isBlank()) {
+            return null;
+        }
+        return trimmed.toLowerCase();
     }
 
     private String resolveCreatedByName(Admin admin) {
@@ -446,7 +470,22 @@ public class AdminController {
         driver.setName(request.getName());
         driver.setPhoneNumber(request.getPhoneNumber());
         driver.setLicenseNumber(request.getLicenseNumber());
-        driver.setEmail(request.getEmail());
+        if (request.getEmail() != null) {
+            String email = normalizeEmail(request.getEmail());
+            if (email != null) {
+                User emailCustomer = userRepository.findByEmailIgnoreCase(email).orElse(null);
+                Admin emailAdmin = adminRepository.findByEmailIgnoreCase(email).orElse(null);
+                Driver emailDriver = driverRepository.findByEmailIgnoreCase(email).orElse(null);
+                if ((emailDriver != null && !Objects.equals(emailDriver.getId(), driver.getId()))
+                        || emailCustomer != null
+                        || emailAdmin != null) {
+                    return ResponseEntity.badRequest().body(ApiResponse.error("Email exists, add a new email."));
+                }
+                driver.setEmail(email);
+            } else {
+                driver.setEmail(null);
+            }
+        }
         driverRepository.save(driver);
 
         return ResponseEntity.ok(ApiResponse.success("Driver info updated successfully", driver));
@@ -560,8 +599,20 @@ public class AdminController {
         if (request.getFullName() != null && !request.getFullName().isBlank()) {
             customer.setFullName(request.getFullName());
         }
-        if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            customer.setEmail(request.getEmail());
+        if (request.getEmail() != null) {
+            String email = normalizeEmail(request.getEmail());
+            if (email != null) {
+                User conflictingCustomer = userRepository.findByEmailIgnoreCase(email).orElse(null);
+                Admin conflictingAdmin = adminRepository.findByEmailIgnoreCase(email).orElse(null);
+                Driver conflictingDriver = driverRepository.findByEmailIgnoreCase(email).orElse(null);
+                boolean conflictWithDifferentCustomer = conflictingCustomer != null && !customer.getId().equals(conflictingCustomer.getId());
+                if (conflictWithDifferentCustomer || conflictingAdmin != null || conflictingDriver != null) {
+                    return ResponseEntity.badRequest().body(ApiResponse.error("Email exists, add a new email."));
+                }
+                customer.setEmail(email);
+            } else {
+                customer.setEmail(null);
+            }
         }
         if (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank()) {
             customer.setPhoneNumber(request.getPhoneNumber());

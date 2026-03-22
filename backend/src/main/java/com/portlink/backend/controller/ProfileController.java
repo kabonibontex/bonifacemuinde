@@ -61,6 +61,10 @@ public class ProfileController {
         if (context.role != UserRole.ADMIN) {
             request.setFullName(null);
         }
+        String emailError = context.validateEmailUpdate(request.getEmail());
+        if (emailError != null) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(emailError));
+        }
         context.updateFrom(request);
         context.persist();
         return ResponseEntity.ok(ApiResponse.success("Profile updated", context.toResponse()));
@@ -239,7 +243,7 @@ public class ProfileController {
         void updateFrom(ProfileUpdateRequest request) {
             if (role == UserRole.CUSTOMER) {
                 if (request.getFullName() != null) user.setFullName(request.getFullName().trim());
-                if (request.getEmail() != null) user.setEmail(request.getEmail().trim());
+                if (request.getEmail() != null) user.setEmail(normalizeEmail(request.getEmail()));
                 if (request.getPhoneNumber() != null) user.setPhoneNumber(request.getPhoneNumber().trim());
                 if (request.getAvatarBase64() != null) user.setAvatarBase64(request.getAvatarBase64().trim());
                 user.setUpdatedAt(LocalDateTime.now());
@@ -247,16 +251,63 @@ public class ProfileController {
             }
             if (role == UserRole.DRIVER) {
                 if (request.getFullName() != null) driver.setName(request.getFullName().trim());
-                if (request.getEmail() != null) driver.setEmail(request.getEmail().trim());
+                if (request.getEmail() != null) driver.setEmail(normalizeEmail(request.getEmail()));
                 if (request.getPhoneNumber() != null) driver.setPhoneNumber(request.getPhoneNumber().trim());
                 if (request.getAvatarBase64() != null) driver.setAvatarBase64(request.getAvatarBase64().trim());
                 return;
             }
             if (request.getFullName() != null) admin.setFullName(request.getFullName().trim());
-            if (request.getEmail() != null) admin.setEmail(request.getEmail().trim());
+            if (request.getEmail() != null) admin.setEmail(normalizeEmail(request.getEmail()));
             if (request.getPhoneNumber() != null) admin.setPhoneNumber(request.getPhoneNumber().trim());
             if (request.getAvatarBase64() != null) admin.setAvatarBase64(request.getAvatarBase64().trim());
             admin.setUpdatedAt(LocalDateTime.now());
+        }
+
+        String validateEmailUpdate(String rawEmail) {
+            if (rawEmail == null) {
+                return null;
+            }
+            String email = normalizeEmail(rawEmail);
+            if (email == null) {
+                return null;
+            }
+
+            User existingUser = userRepository.findByEmailIgnoreCase(email).orElse(null);
+            Driver existingDriver = driverRepository.findByEmailIgnoreCase(email).orElse(null);
+            Admin existingAdmin = adminRepository.findByEmailIgnoreCase(email).orElse(null);
+
+            if (role == UserRole.CUSTOMER) {
+                boolean conflictUser = existingUser != null && !user.getId().equals(existingUser.getId());
+                if (conflictUser || existingDriver != null || existingAdmin != null) {
+                    return "Email exists, add a new email.";
+                }
+                return null;
+            }
+
+            if (role == UserRole.DRIVER) {
+                boolean conflictDriver = existingDriver != null && !driver.getId().equals(existingDriver.getId());
+                if (conflictDriver || existingUser != null || existingAdmin != null) {
+                    return "Email exists, add a new email.";
+                }
+                return null;
+            }
+
+            boolean conflictAdmin = existingAdmin != null && !admin.getId().equals(existingAdmin.getId());
+            if (conflictAdmin || existingUser != null || existingDriver != null) {
+                return "Email exists, add a new email.";
+            }
+            return null;
+        }
+
+        private String normalizeEmail(String raw) {
+            if (raw == null) {
+                return null;
+            }
+            String trimmed = raw.trim();
+            if (trimmed.isBlank()) {
+                return null;
+            }
+            return trimmed.toLowerCase();
         }
 
         boolean matchesPassword(String currentPassword) {

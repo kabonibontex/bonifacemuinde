@@ -489,7 +489,7 @@
                     </button>
                 </div>
                 <div class="assignment-form">
-                    <form id="assignmentForm" onsubmit="assignDriver(event)">
+                    <form id="assignmentForm" onsubmit="return assignDriver(event)">
                         <div class="form-group">
                             <label>Select Shipment</label>
                             <select id="shipmentSelect" required>
@@ -624,8 +624,35 @@
                         <button class="btn btn-primary" onclick="generateReport('daily')">Daily Report</button>
                         <button class="btn btn-primary" onclick="generateReport('weekly')">Weekly Report</button>
                         <button class="btn btn-primary" onclick="generateReport('monthly')">Monthly Report</button>
+                        <button class="btn btn-outline" type="button" onclick="printReportReceipt()">
+                            <i class="fas fa-print"></i> Print Receipt
+                        </button>
                     </div>
                     <div id="reportContent" class="report-content"></div>
+                    <h3 style="margin-top: 16px;">Shipment Details</h3>
+                    <div class="table-responsive" style="margin-top: 16px;">
+                        <table id="reportShipmentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Shipment ID</th>
+                                    <th>Customer</th>
+                                    <th>Phone</th>
+                                    <th>Container No</th>
+                                    <th>Origin</th>
+                                    <th>Destination</th>
+                                    <th>Status</th>
+                                    <th>Payment</th>
+                                    <th>Driver</th>
+                                    <th>Truck</th>
+                                    <th>Amount</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportShipmentsBody">
+                                <tr><td colspan="12" class="text-center">Generate a report to view shipments.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </main>

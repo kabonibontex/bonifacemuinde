@@ -11,7 +11,8 @@ public interface AdminRepository extends MongoRepository<Admin, String> {
     Optional<Admin> findByUserId(String userId);
     Optional<Admin> findByUsername(String username);
     Optional<Admin> findByEmail(String email);
+    Optional<Admin> findByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCase(String email);
     Optional<Admin> findByResetToken(String resetToken);
     boolean existsByUsername(String username);
 }
-

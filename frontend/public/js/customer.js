@@ -22,6 +22,13 @@ let bookingRouteRequestId = 0;
 let selectedPaymentShipmentId = null;
 let receiptShipmentsCache = [];
 let currentReceiptData = null;
+let trackingClient = null;
+let trackingSubscription = null;
+let trackingConnectPromise = null;
+let trackingShipmentId = null;
+let trackingMap = null;
+let trackingMarker = null;
+let trackingPollingTimer = null;
 const PAYMENT_STATUS = {
     PENDING: 'PENDING',
     PAID: 'PAID',
@@ -228,7 +235,6 @@ function loadCustomerData() {
 
 window.loadReceiptDetails = loadReceiptDetails;
 window.printReceipt = printReceipt;
-window.downloadReceipt = downloadReceipt;
 
 function showSection(section) {
     document.querySelectorAll('.sidebar-menu a').forEach(link => {
@@ -247,6 +253,10 @@ function showSection(section) {
     const sectionEl = document.getElementById(`${section}-section`);
     if (sectionEl) {
         sectionEl.classList.add('active');
+    }
+
+    if (section !== 'track') {
+        teardownTrackingSubscription();
     }
 }
 
@@ -316,6 +326,164 @@ function setupReceiptSection(retryCount = 0) {
             resetReceiptPreview();
         }
     });
+}
+
+function setTrackingLiveStatus(state, message) {
+    const statusEl = document.getElementById('trackingLiveStatus');
+    if (!statusEl) return;
+    statusEl.classList.remove('is-live', 'is-reconnecting', 'is-polling');
+    if (state === 'live') {
+        statusEl.classList.add('is-live');
+        statusEl.textContent = message || 'Live updates';
+    } else if (state === 'reconnecting') {
+        statusEl.classList.add('is-reconnecting');
+        statusEl.textContent = message || 'Reconnecting...';
+    } else if (state === 'polling') {
+        statusEl.classList.add('is-polling');
+        statusEl.textContent = message || 'Polling updates';
+    } else {
+        statusEl.textContent = message || 'Live updates';
+    }
+}
+
+function stopTrackingPolling() {
+    if (trackingPollingTimer) {
+        clearInterval(trackingPollingTimer);
+        trackingPollingTimer = null;
+    }
+}
+
+async function fetchLatestLocation(shipmentId) {
+    if (!shipmentId) return;
+    try {
+        const response = await api.get(`/tracking/shipments/${shipmentId}/location`);
+        if (response && response.latitude !== undefined) {
+            updateTrackingMap(response);
+        }
+    } catch (error) {
+        console.error('Failed to fetch latest location:', error);
+    }
+}
+
+function startTrackingPolling(shipmentId) {
+    if (!shipmentId || trackingPollingTimer) return;
+    setTrackingLiveStatus('polling');
+    fetchLatestLocation(shipmentId);
+    trackingPollingTimer = setInterval(() => {
+        fetchLatestLocation(shipmentId);
+    }, 8000);
+}
+
+function getTrackingWsUrl() {
+    const configured = window.__API_BASE_URL__ || localStorage.getItem('API_BASE_URL');
+    const baseUrl = configured ? String(configured).replace(/\/api\/?$/, '') : window.location.origin;
+    return `${baseUrl}/ws`;
+}
+
+function ensureTrackingClient() {
+    if (trackingClient && trackingClient.connected) {
+        return Promise.resolve(trackingClient);
+    }
+
+    if (trackingConnectPromise) {
+        return trackingConnectPromise;
+    }
+
+    trackingConnectPromise = new Promise((resolve, reject) => {
+        if (!window.SockJS || !window.StompJs) {
+            reject(new Error('WebSocket libraries not loaded.'));
+            return;
+        }
+
+        const client = new StompJs.Client({
+            webSocketFactory: () => new SockJS(getTrackingWsUrl()),
+            reconnectDelay: 5000,
+            onConnect: () => {
+                trackingClient = client;
+                setTrackingLiveStatus('live');
+                stopTrackingPolling();
+                resolve(client);
+            },
+            onStompError: (frame) => {
+                console.error('Tracking socket error:', frame?.headers?.message || frame?.body || frame);
+                setTrackingLiveStatus('reconnecting');
+                if (trackingShipmentId) {
+                    startTrackingPolling(trackingShipmentId);
+                }
+            },
+            onWebSocketClose: () => {
+                trackingSubscription = null;
+                setTrackingLiveStatus('reconnecting');
+                if (trackingShipmentId) {
+                    startTrackingPolling(trackingShipmentId);
+                }
+            }
+        });
+
+        client.debug = () => {};
+        client.onWebSocketError = (event) => {
+            console.error('Tracking socket connection error:', event);
+            setTrackingLiveStatus('reconnecting');
+            if (trackingShipmentId) {
+                startTrackingPolling(trackingShipmentId);
+            }
+        };
+        client.activate();
+    });
+
+    return trackingConnectPromise;
+}
+
+async function subscribeToTracking(shipmentId) {
+    if (!shipmentId) return;
+
+    try {
+        const client = await ensureTrackingClient();
+        if (trackingSubscription) {
+            trackingSubscription.unsubscribe();
+        }
+        trackingShipmentId = shipmentId;
+        if (client.connected) {
+            setTrackingLiveStatus('live');
+            stopTrackingPolling();
+        } else {
+            setTrackingLiveStatus('reconnecting');
+            startTrackingPolling(shipmentId);
+        }
+        trackingSubscription = client.subscribe(`/topic/shipment/${shipmentId}`, (message) => {
+            if (!message?.body) return;
+            try {
+                const payload = JSON.parse(message.body);
+                updateTrackingMap(payload);
+            } catch (error) {
+                console.error('Failed to parse tracking payload', error);
+            }
+        });
+    } catch (error) {
+        console.error('Failed to subscribe to tracking updates:', error);
+        startTrackingPolling(shipmentId);
+    }
+}
+
+function teardownTrackingSubscription() {
+    if (trackingSubscription) {
+        trackingSubscription.unsubscribe();
+        trackingSubscription = null;
+    }
+    trackingShipmentId = null;
+    stopTrackingPolling();
+}
+
+function resetTrackingMap() {
+    if (trackingMap) {
+        trackingMap.remove();
+        trackingMap = null;
+    }
+    trackingMarker = null;
+    const infoEl = document.getElementById('locationInfo');
+    if (infoEl) {
+        infoEl.innerHTML = '';
+    }
 }
 
 async function loadReceiptShipmentOptions() {
@@ -407,9 +575,7 @@ function updateReceiptStatus(message, ready) {
 
 function updateReceiptActions(isReady) {
     const printBtn = document.getElementById('receiptPrintBtn');
-    const downloadBtn = document.getElementById('receiptDownloadBtn');
     if (printBtn) printBtn.disabled = !isReady;
-    if (downloadBtn) downloadBtn.disabled = !isReady;
 }
 
 function formatReceiptDateTime(rawDate) {
@@ -538,15 +704,16 @@ function buildReceiptDocument(data) {
   <style>
     body { font-family: "Courier New", Courier, monospace; margin: 24px; color: #111827; }
     .receipt { border: 1px solid #e5e7eb; padding: 24px; border-radius: 12px; max-width: 800px; margin: 0 auto; }
-    .header { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; text-align: center; background: #0f2453; color: #f9fafb; padding: 16px; border-radius: 12px; }
+    .header { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; margin-bottom: 16px; text-align: left; background: #0f2453; color: #f9fafb; padding: 16px; border-radius: 12px; }
     .brand { max-width: 360px; }
     .brand-name { font-size: 20px; font-weight: 700; color: #f9fafb; }
     .brand-subtitle { font-size: 12px; color: #e5e7eb; margin-top: 4px; }
-    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #6b7280; margin: 0 0 6px; }
+    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #6b7280; margin: 0 0 6px; font-family: "Times New Roman", Times, serif; }
+    .header h2 { margin: 0; font-family: "Times New Roman", Times, serif; text-align: left; }
     .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #10b981; color: white; }
-    .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
-    .list li span { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
-    .list li strong { font-size: 15px; }
+    .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; }
+    .list li { font-size: 14px; color: #111827; }
+    .list li .label-text { font-weight: 700; color: #374151; }
     .footer { margin-top: 24px; font-size: 12px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 16px; }
     .footer-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .footer-bottom { margin-top: 10px; font-size: 12px; color: #6b7280; }
@@ -565,17 +732,17 @@ function buildReceiptDocument(data) {
       <div class="badge">Paid & Assigned</div>
     </div>
     <ul class="list">
-      <li><span>Customer Name</span><strong>${safe(data.customerName)}</strong></li>
-      <li><span>Customer Phone</span><strong>${safe(data.customerPhone)}</strong></li>
-      <li><span>Customer Email</span><strong>${safe(data.customerEmail)}</strong></li>
-      <li><span>Amount Paid</span><strong>${safe(data.amountPaid)}</strong></li>
-      <li><span>Payment ID</span><strong>${safe(data.paymentId)}</strong></li>
-      <li><span>Time Paid</span><strong>${safe(data.timePaid)}</strong></li>
-      <li><span>Origin Port</span><strong>${safe(data.originPort)}</strong></li>
-      <li><span>Destination Port</span><strong>${safe(data.destinationPort)}</strong></li>
-      <li><span>Driver Name</span><strong>${safe(data.driverName)}</strong></li>
-      <li><span>Driver Phone</span><strong>${safe(data.driverPhone)}</strong></li>
-      <li><span>Truck Plate No</span><strong>${safe(data.truckPlate)}</strong></li>
+      <li><span class="label-text">Customer Name:</span> ${safe(data.customerName)}</li>
+      <li><span class="label-text">Customer Phone:</span> ${safe(data.customerPhone)}</li>
+      <li><span class="label-text">Customer Email:</span> ${safe(data.customerEmail)}</li>
+      <li><span class="label-text">Amount Paid:</span> ${safe(data.amountPaid)}</li>
+      <li><span class="label-text">Payment ID:</span> ${safe(data.paymentId)}</li>
+      <li><span class="label-text">Time Paid:</span> ${safe(data.timePaid)}</li>
+      <li><span class="label-text">Origin Port:</span> ${safe(data.originPort)}</li>
+      <li><span class="label-text">Destination Port:</span> ${safe(data.destinationPort)}</li>
+      <li><span class="label-text">Driver Name:</span> ${safe(data.driverName)}</li>
+      <li><span class="label-text">Driver Phone:</span> ${safe(data.driverPhone)}</li>
+      <li><span class="label-text">Truck Plate No:</span> ${safe(data.truckPlate)}</li>
     </ul>
     <div class="footer">
       <div class="footer-top">
@@ -609,93 +776,6 @@ function printReceipt() {
     };
 }
 
-function downloadReceipt() {
-    if (!currentReceiptData?.ready) {
-        showToast('Receipt is not available yet.', 'warning');
-        return;
-    }
-
-    generateReceiptPdf(currentReceiptData).catch((error) => {
-        console.error('Failed to generate receipt PDF', error);
-        showToast('Failed to download PDF receipt.', 'error');
-    });
-}
-
-function loadJsPdf() {
-    if (window.jspdf?.jsPDF) {
-        return Promise.resolve();
-    }
-
-    return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
-        script.async = true;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Failed to load PDF library'));
-        document.head.appendChild(script);
-    });
-}
-
-async function generateReceiptPdf(data) {
-    await loadJsPdf();
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-
-    doc.setFont('courier', 'normal');
-    doc.setFontSize(12);
-
-    const marginX = 48;
-    let currentY = 60;
-    const lineGap = 18;
-
-    doc.setFontSize(18);
-    doc.text('PortLink', marginX, currentY);
-    currentY += 16;
-    doc.setFontSize(10);
-    doc.text('Port Management System', marginX, currentY);
-    currentY += lineGap;
-    doc.setFontSize(16);
-    doc.text(`Receipt: ${data.shipmentId}`, marginX, currentY);
-    currentY += lineGap + 8;
-
-    doc.setFontSize(12);
-    const lines = [
-        ['Customer Name', data.customerName],
-        ['Customer Phone', data.customerPhone],
-        ['Customer Email', data.customerEmail],
-        ['Shipment ID', data.shipmentId],
-        ['Amount Paid', data.amountPaid],
-        ['Payment ID', data.paymentId],
-        ['Time Paid', data.timePaid],
-        ['Origin Port', data.originPort],
-        ['Destination Port', data.destinationPort],
-        ['Driver Name', data.driverName],
-        ['Driver Phone', data.driverPhone],
-        ['Truck Plate No', data.truckPlate]
-    ];
-
-    const maxWidth = 520;
-    lines.forEach(([label, value]) => {
-        const labelText = `${label}:`;
-        const valueText = value || '-';
-        doc.text(labelText, marginX, currentY);
-        currentY += lineGap;
-        const wrapped = doc.splitTextToSize(String(valueText), maxWidth);
-        wrapped.forEach((line) => {
-            doc.text(line, marginX + 14, currentY);
-            currentY += lineGap;
-        });
-        currentY += 4;
-        if (currentY > 760) {
-            doc.addPage();
-            currentY = 60;
-        }
-    });
-
-    doc.setFontSize(9);
-    doc.text('© 2026 PortLink System. All rights reserved. | Boniface Muinde', marginX, 820);
-    doc.save(`receipt_${data.shipmentId || 'shipment'}.pdf`);
-}
 
 async function loadTrackShipmentOptions(preselectedShipmentId = '') {
     const trackSelect = document.getElementById('trackShipmentId');
@@ -705,13 +785,18 @@ async function loadTrackShipmentOptions(preselectedShipmentId = '') {
         const response = await api.get('/customer/shipments');
         const shipments = response?.success && Array.isArray(response.data) ? response.data : [];
 
-        if (shipments.length === 0) {
-            trackSelect.innerHTML = '<option value="">No booked shipments found</option>';
+        const trackableShipments = shipments.filter((shipment) => {
+            const statusLabel = getCustomerShipmentStatusLabel(shipment);
+            return statusLabel !== 'DELIVERED' && shipment?.status !== 'DELIVERED';
+        });
+
+        if (trackableShipments.length === 0) {
+            trackSelect.innerHTML = '<option value="">No active shipments found</option>';
             document.getElementById('trackingResult').style.display = 'none';
             return;
         }
 
-        const sorted = sortByLatest(shipments);
+        const sorted = sortByLatest(trackableShipments);
 
         trackSelect.innerHTML = '<option value="">Select a booked shipment</option>' + sorted.map((shipment) => `
             <option value="${shipment.shipmentId}">
@@ -1527,9 +1612,23 @@ async function trackShipment() {
 // Track shipment by ID
 async function trackShipmentById(shipmentId) {
     try {
+        resetTrackingMap();
         const response = await api.get(`/customer/shipments/${shipmentId}/track`);
 
         if (response.success) {
+            const shipmentStatus = getCustomerShipmentStatusLabel(response.data);
+            if (shipmentStatus === 'DELIVERED' || response.data?.status === 'DELIVERED') {
+                document.getElementById('trackingResult').style.display = 'none';
+                showToast('Delivered shipments cannot be tracked.', 'warning');
+                teardownTrackingSubscription();
+                return;
+            }
+            if (shipmentStatus === 'IN_TRANSIT') {
+                await subscribeToTracking(response.data?.shipmentId || shipmentId);
+            } else {
+                teardownTrackingSubscription();
+                setTrackingLiveStatus('idle', 'Live updates available in transit');
+            }
             const trackInput = document.getElementById('trackShipmentId');
             if (trackInput) {
                 trackInput.value = shipmentId;
@@ -1567,8 +1666,14 @@ function displayTrackingInfo(shipment) {
 
     updateProgressTracker(shipmentStatus);
 
+    if (shipmentStatus === 'IN_TRANSIT') {
+        setTrackingLiveStatus('live');
+    } else {
+        setTrackingLiveStatus('idle', 'Live updates available in transit');
+    }
+
     if (shipment.currentLocation) {
-        initMap(shipment.currentLocation);
+        updateTrackingMap(shipment.currentLocation);
     }
 }
 
@@ -1599,21 +1704,34 @@ function updateProgressTracker(status) {
     }
 }
 
-// Initialize map
-function initMap(location) {
-    if (!document.getElementById('map')._leaflet_id) {
-        const map = L.map('map').setView([location.latitude, location.longitude], 13);
+// Initialize or update map
+function updateTrackingMap(location) {
+    if (!location) return;
+    const mapEl = document.getElementById('map');
+    if (!mapEl) return;
 
+    const lat = Number(location.latitude);
+    const lon = Number(location.longitude);
+    if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+
+    if (!trackingMap) {
+        trackingMap = L.map('map').setView([lat, lon], 13);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
+        }).addTo(trackingMap);
+        trackingMarker = L.marker([lat, lon]).addTo(trackingMap).bindPopup('Current Location').openPopup();
+    } else {
+        trackingMap.setView([lat, lon], trackingMap.getZoom() || 13);
+        if (trackingMarker) {
+            trackingMarker.setLatLng([lat, lon]);
+        } else {
+            trackingMarker = L.marker([lat, lon]).addTo(trackingMap).bindPopup('Current Location');
+        }
+    }
 
-        L.marker([location.latitude, location.longitude])
-            .addTo(map)
-            .bindPopup('Current Location')
-            .openPopup();
-
-        document.getElementById('locationInfo').innerHTML = `
+    const infoEl = document.getElementById('locationInfo');
+    if (infoEl) {
+        infoEl.innerHTML = `
             <strong>Current Location:</strong> ${location.address || 'Unknown'}<br>
             <strong>Last Updated:</strong> ${new Date(location.timestamp).toLocaleString()}
         `;

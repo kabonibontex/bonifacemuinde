@@ -442,7 +442,6 @@ window.changeProfilePassword = changeProfilePassword;
 
 window.loadDriverReceiptDetails = loadDriverReceiptDetails;
 window.printDriverReceipt = printDriverReceipt;
-window.downloadDriverReceipt = downloadDriverReceipt;
 
 // Show different sections
 function showSection(section) {
@@ -616,9 +615,7 @@ function updateDriverReceiptStatus(message, ready) {
 
 function updateDriverReceiptActions(isReady) {
     const printBtn = document.getElementById('driverReceiptPrintBtn');
-    const downloadBtn = document.getElementById('driverReceiptDownloadBtn');
     if (printBtn) printBtn.disabled = !isReady;
-    if (downloadBtn) downloadBtn.disabled = !isReady;
 }
 
 function formatReceiptDateTime(rawDate) {
@@ -741,15 +738,16 @@ function buildDriverReceiptDocument(data) {
   <style>
     body { font-family: "Courier New", Courier, monospace; margin: 24px; color: #111827; }
     .receipt { border: 1px solid #e5e7eb; padding: 24px; border-radius: 12px; max-width: 800px; margin: 0 auto; }
-    .header { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; text-align: center; background: #0f2453; color: #f9fafb; padding: 16px; border-radius: 12px; }
+    .header { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; margin-bottom: 16px; text-align: left; background: #0f2453; color: #f9fafb; padding: 16px; border-radius: 12px; }
     .brand { max-width: 360px; }
     .brand-name { font-size: 20px; font-weight: 700; color: #f9fafb; }
     .brand-subtitle { font-size: 12px; color: #e5e7eb; margin-top: 4px; }
-    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #6b7280; margin: 0 0 6px; }
+    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #6b7280; margin: 0 0 6px; font-family: "Times New Roman", Times, serif; }
+    .header h2 { margin: 0; font-family: "Times New Roman", Times, serif; text-align: left; }
     .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #10b981; color: white; }
-    .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
-    .list li span { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
-    .list li strong { font-size: 15px; }
+    .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; }
+    .list li { font-size: 14px; color: #111827; }
+    .list li .label-text { font-weight: 700; color: #374151; }
     .footer { margin-top: 24px; font-size: 12px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 16px; }
     .footer-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .footer-bottom { margin-top: 10px; font-size: 12px; color: #6b7280; }
@@ -768,17 +766,17 @@ function buildDriverReceiptDocument(data) {
       <div class="badge">Payment Confirmed</div>
     </div>
     <ul class="list">
-      <li><span>Driver Name</span><strong>${safe(data.driverName)}</strong></li>
-      <li><span>Driver Phone No</span><strong>${safe(data.driverPhone)}</strong></li>
-      <li><span>Driver Licence No</span><strong>${safe(data.licenseNumber)}</strong></li>
-      <li><span>Truck Plate No</span><strong>${safe(data.truckPlate)}</strong></li>
-      <li><span>Owner Company</span><strong>${safe(data.ownerCompany)}</strong></li>
-      <li><span>Customer Name</span><strong>${safe(data.customerName)}</strong></li>
-      <li><span>Customer Phone No</span><strong>${safe(data.customerPhone)}</strong></li>
-      <li><span>Payment ID</span><strong>${safe(data.paymentId)}</strong></li>
-      <li><span>Time Paid</span><strong>${safe(data.timePaid)}</strong></li>
-      <li><span>Origin Port</span><strong>${safe(data.originPort)}</strong></li>
-      <li><span>Destination Port</span><strong>${safe(data.destinationPort)}</strong></li>
+      <li><span class="label-text">Driver Name:</span> ${safe(data.driverName)}</li>
+      <li><span class="label-text">Driver Phone No:</span> ${safe(data.driverPhone)}</li>
+      <li><span class="label-text">Driver Licence No:</span> ${safe(data.licenseNumber)}</li>
+      <li><span class="label-text">Truck Plate No:</span> ${safe(data.truckPlate)}</li>
+      <li><span class="label-text">Owner Company:</span> ${safe(data.ownerCompany)}</li>
+      <li><span class="label-text">Customer Name:</span> ${safe(data.customerName)}</li>
+      <li><span class="label-text">Customer Phone No:</span> ${safe(data.customerPhone)}</li>
+      <li><span class="label-text">Payment ID:</span> ${safe(data.paymentId)}</li>
+      <li><span class="label-text">Time Paid:</span> ${safe(data.timePaid)}</li>
+      <li><span class="label-text">Origin Port:</span> ${safe(data.originPort)}</li>
+      <li><span class="label-text">Destination Port:</span> ${safe(data.destinationPort)}</li>
     </ul>
     <div class="footer">
       <div class="footer-top">
@@ -812,92 +810,6 @@ function printDriverReceipt() {
     };
 }
 
-function loadJsPdf() {
-    if (window.jspdf?.jsPDF) {
-        return Promise.resolve();
-    }
-
-    return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
-        script.async = true;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Failed to load PDF library'));
-        document.head.appendChild(script);
-    });
-}
-
-async function generateDriverReceiptPdf(data) {
-    await loadJsPdf();
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-
-    doc.setFont('courier', 'normal');
-    doc.setFontSize(12);
-
-    const marginX = 48;
-    let currentY = 60;
-    const lineGap = 18;
-
-    doc.setFontSize(18);
-    doc.text('PortLink', marginX, currentY);
-    currentY += 16;
-    doc.setFontSize(10);
-    doc.text('Port Management System', marginX, currentY);
-    currentY += lineGap;
-    doc.setFontSize(16);
-    doc.text(`Receipt: ${data.shipmentId}`, marginX, currentY);
-    currentY += lineGap + 8;
-
-    doc.setFontSize(12);
-    const lines = [
-        ['Driver Name', data.driverName],
-        ['Driver Phone No', data.driverPhone],
-        ['Driver Licence No', data.licenseNumber],
-        ['Truck Plate No', data.truckPlate],
-        ['Owner Company', data.ownerCompany],
-        ['Customer Name', data.customerName],
-        ['Customer Phone No', data.customerPhone],
-        ['Payment ID', data.paymentId],
-        ['Time Paid', data.timePaid],
-        ['Origin Port', data.originPort],
-        ['Destination Port', data.destinationPort]
-    ];
-
-    const maxWidth = 520;
-    lines.forEach(([label, value]) => {
-        const labelText = `${label}:`;
-        const valueText = value || '-';
-        doc.text(labelText, marginX, currentY);
-        currentY += lineGap;
-        const wrapped = doc.splitTextToSize(String(valueText), maxWidth);
-        wrapped.forEach((line) => {
-            doc.text(line, marginX + 14, currentY);
-            currentY += lineGap;
-        });
-        currentY += 4;
-        if (currentY > 760) {
-            doc.addPage();
-            currentY = 60;
-        }
-    });
-
-    doc.setFontSize(9);
-    doc.text('© 2026 PortLink System. All rights reserved. | Boniface Muinde', marginX, 820);
-    doc.save(`receipt_${data.shipmentId || 'shipment'}.pdf`);
-}
-
-function downloadDriverReceipt() {
-    if (!driverReceiptData?.ready) {
-        showToast('Receipt is not available yet.', 'warning');
-        return;
-    }
-
-    generateDriverReceiptPdf(driverReceiptData).catch((error) => {
-        console.error('Failed to generate receipt PDF', error);
-        showToast('Failed to download PDF receipt.', 'error');
-    });
-}
 
 async function getDriverStatsData() {
     const user = api.getCurrentUser();
