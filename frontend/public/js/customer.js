@@ -965,7 +965,10 @@ function renderPaymentStatusBadge(status, detail = '', clearDetailAfterMs = 0) {
 async function getPaymentStatusForShipment(shipmentId) {
     try {
         const response = await api.get(`/payments/shipment/${shipmentId}`);
-        if (!response?.success || !response?.data) {
+        if (response?.success === false) {
+            return PAYMENT_STATUS.FAILED;
+        }
+        if (!response?.data) {
             return PAYMENT_STATUS.PENDING;
         }
         return normalizePaymentStatus(response.data.status);
@@ -1011,6 +1014,16 @@ function renderSelectedPaymentRow(shipment, status) {
             <td><span class="badge badge-${getPaymentStatusClass(normalizedStatus)}">${normalizedStatus}</span></td>
         </tr>
     `;
+}
+
+function updateSelectedPaymentStatus(status) {
+    const shipmentId = document.getElementById('paymentShipmentId')?.value?.trim() || '';
+    const containerNumber = document.getElementById('paymentContainerNo')?.value?.trim() || '';
+    const amount = Number(document.getElementById('paymentAmount')?.value || 0);
+    if (!shipmentId) {
+        return;
+    }
+    renderSelectedPaymentRow({ shipmentId, containerNumber, cost: amount }, status);
 }
 
 function selectPaymentRow(shipmentId, containerNumber, amount, status = PAYMENT_STATUS.PENDING, notify = true) {
@@ -1376,7 +1389,7 @@ async function bookShipment(event) {
 
     const shipmentData = {
         containerNumber: document.getElementById('containerNumber').value,
-        shipper: document.getElementById('shipper').value,
+        shipper: 'PortLink',
         originPort: document.getElementById('originPort').value,
         destinationPort: document.getElementById('destinationPort').value,
         distance: distance,
@@ -1447,9 +1460,15 @@ async function processMpesaPayment(event) {
             await loadDashboardStats();
             await loadRecentShipments();
             await loadShipmentHistory();
+        } else {
+            const message = response?.message || 'Payment failed. Please try again.';
+            renderPaymentStatusBadge(PAYMENT_STATUS.FAILED, message);
+            updateSelectedPaymentStatus(PAYMENT_STATUS.FAILED);
+            showToast(message, 'error');
         }
     } catch (error) {
         renderPaymentStatusBadge(PAYMENT_STATUS.FAILED, error.message || 'Payment initiation failed.');
+        updateSelectedPaymentStatus(PAYMENT_STATUS.FAILED);
         showToast(error.message, 'error');
     }
 }
@@ -1467,6 +1486,7 @@ async function checkPaymentStatus(shipmentId) {
             '',
             status === PAYMENT_STATUS.PAID ? 2000 : 0
         );
+        updateSelectedPaymentStatus(status);
         if (status === PAYMENT_STATUS.PAID) {
             showToast('Payment completed successfully!', 'success');
         } else if (status === PAYMENT_STATUS.FAILED) {

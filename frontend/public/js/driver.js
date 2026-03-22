@@ -1467,9 +1467,9 @@ async function loadPaymentHistory() {
             if (!date || date < monthStart) return sum;
             return sum + toAmount(payment.amountPaid);
         }, 0);
-        const monthlyEarnings = toAmount(earnings.monthlyPay);
+        const monthlyEarnings = toAmount(earnings.monthlyEarnings ?? earnings.monthlyPay);
+        const monthlyPay = toAmount(earnings.monthlyPay ?? earnings.monthlyEarnings);
         const allowance = toAmount(earnings.allowance);
-        const grossTotal = toAmount(earnings.totalEarned);
         
         if (responseSucceeded(response) && payments.length > 0) {
             tbody.innerHTML = payments.map(payment => `
@@ -1489,10 +1489,10 @@ async function loadPaymentHistory() {
             earningsBody.innerHTML = `
                 <tr>
                     <td>KES ${monthlyEarnings.toLocaleString()}</td>
+                    <td>KES ${monthlyPay.toLocaleString()}</td>
                     <td>KES ${allowance.toLocaleString()}</td>
                     <td>KES ${weeklyTotal.toLocaleString()}</td>
                     <td>KES ${monthlyTotal.toLocaleString()}</td>
-                    <td>KES ${grossTotal.toLocaleString()}</td>
                 </tr>
             `;
         }
@@ -1590,6 +1590,10 @@ async function updateShipmentStatus() {
     }
 
     const selectedShipment = activeShipmentsForUpdate.find(s => s.shipmentId === shipmentId);
+    if (selectedShipment?.status === 'IN_TRANSIT' && status === 'PENDING') {
+        showToast('Once a shipment is IN_TRANSIT, it cannot be set back to PENDING.', 'warning');
+        return;
+    }
     if (
         status === 'DELIVERED' &&
         (
@@ -1735,6 +1739,23 @@ function getStatusClass(status) {
     }
 }
 
+function applyStatusUpdateRules(selectedShipment) {
+    const statusSelect = document.getElementById('shipmentStatus');
+    if (!statusSelect) {
+        return;
+    }
+    const pendingOption = statusSelect.querySelector('option[value="PENDING"]');
+    const currentStatus = String(selectedShipment?.status || 'PENDING').toUpperCase();
+
+    if (pendingOption) {
+        pendingOption.disabled = currentStatus === 'IN_TRANSIT' || currentStatus === 'DELIVERED';
+    }
+
+    if ((currentStatus === 'IN_TRANSIT' || currentStatus === 'DELIVERED') && statusSelect.value === 'PENDING') {
+        statusSelect.value = currentStatus;
+    }
+}
+
 // Logout
 function logout() {
     stopDriverAutoLocationUpdates();
@@ -1852,6 +1873,14 @@ document.getElementById('statusShipmentSelect')?.addEventListener('change', func
     if (updateForm) {
         updateForm.style.display = this.value ? 'block' : 'none';
     }
+
+    const shipmentId = this.value;
+    const selectedShipment = activeShipmentsForUpdate.find(s => s.shipmentId === shipmentId);
+    const statusSelect = document.getElementById('shipmentStatus');
+    if (statusSelect) {
+        statusSelect.value = selectedShipment?.status || 'PENDING';
+    }
+    applyStatusUpdateRules(selectedShipment);
 });
 
 document.getElementById('gpsOriginSelect')?.addEventListener('change', refreshGpsRoutesView);

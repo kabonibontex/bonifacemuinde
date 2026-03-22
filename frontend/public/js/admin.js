@@ -15,6 +15,7 @@ let driverPaymentsSyncInFlight = false;
 let contactMessagesSyncTimer = null;
 let contactMessagesSyncInFlight = false;
 let contactMessagesCache = [];
+let currentReportData = null;
 const DRIVER_MONTHLY_PAY = 30000;
 const DRIVER_DAILY_ALLOWANCE = 1000;
 const ADMIN_SECTIONS = [
@@ -1581,6 +1582,9 @@ async function loadFailedEmailNotifications() {
                         <button class="btn btn-small" onclick="resendFailedEmailNotification('${encodeURIComponent(entry.notificationId || '')}')">
                             Resend
                         </button>
+                        <button class="btn btn-danger btn-small" onclick="deleteFailedEmailNotification('${encodeURIComponent(entry.notificationId || '')}')">
+                            Delete
+                        </button>
                     </td>
                 </tr>
             `).join('');
@@ -1606,10 +1610,38 @@ async function resendFailedEmailNotification(notificationIdEncoded) {
         const response = await api.post(`/admin/email-notifications/failed/${notificationId}/resend`);
         if (response.success) {
             showToast(response.message || 'Resend attempted', 'success');
-            await loadFailedEmailNotifications();
+            const status = String(response?.data?.status || '').toUpperCase();
+            if (status === 'SENT') {
+                await loadContactMessages();
+            } else {
+                await loadFailedEmailNotifications();
+            }
         }
     } catch (error) {
         showToast(error.message || 'Failed to resend notification', 'error');
+    }
+}
+
+async function deleteFailedEmailNotification(notificationIdEncoded) {
+    const notificationId = decodeURIComponent(notificationIdEncoded || '');
+    if (!notificationId) {
+        showToast('Notification ID missing', 'error');
+        return;
+    }
+
+    const confirmed = window.confirm('Delete this failed email notification?');
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await api.delete(`/admin/email-notifications/failed/${notificationId}`);
+        if (response.success) {
+            showToast('Failed email notification deleted', 'success');
+            await loadFailedEmailNotifications();
+        }
+    } catch (error) {
+        showToast(error.message || 'Failed to delete notification', 'error');
     }
 }
 
@@ -2088,7 +2120,9 @@ async function deleteTruck(truckId) {
 
 // Assign driver
 async function assignDriver(event) {
-    event.preventDefault();
+    if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+    }
     
     const assignment = {
         shipmentId: document.getElementById('shipmentSelect').value,
@@ -2105,6 +2139,8 @@ async function assignDriver(event) {
     } catch (error) {
         showToast(error.message, 'error');
     }
+
+    return false;
 }
 
 // Generate unlock code
@@ -2162,7 +2198,10 @@ async function generateReport(type) {
         
         if (response.success) {
             // Format and display report
-            reportContent.innerHTML = formatReport(response.data);
+            currentReportData = response.data || {};
+            reportContent.innerHTML = formatReport(currentReportData);
+            await ensureReportShipments(currentReportData);
+            renderReportShipmentsTable(currentReportData);
         }
     } catch (error) {
         showToast(error.message, 'error');
@@ -2305,4 +2344,265 @@ function formatReport(data) {
         <p>In Transit: ${data.inTransit || 0}</p>
         <p>Pending: ${data.pending || 0}</p>
     `;
+}
+
+function getReportRange(data) {
+    const from = data?.from ? new Date(data.from) : null;
+    const to = data?.to ? new Date(data.to) : null;
+    const fromValid = from && !Number.isNaN(from.getTime());
+    const toValid = to && !Number.isNaN(to.getTime());
+    return {
+        from: fromValid ? from : null,
+        to: toValid ? to : null
+    };
+}
+
+function getShipmentDateForReport(shipment) {
+    const candidates = [
+        shipment?.createdAt,
+        shipment?.assignedAt,
+        shipment?.updatedAt,
+        shipment?.date,
+        shipment?.timestamp
+    ];
+    for (const value of candidates) {
+        if (!value) continue;
+        const parsed = new Date(value);
+        if (!Number.isNaN(parsed.getTime())) {
+            return parsed;
+        }
+    }
+    return null;
+}
+
+function filterShipmentsByReportRange(shipments, data) {
+    const { from, to } = getReportRange(data);
+    if (!from && !to) return shipments;
+    return shipments.filter((shipment) => {
+        const date = getShipmentDateForReport(shipment);
+        if (!date) return false;
+        if (from && date < from) return false;
+        if (to && date > to) return false;
+        return true;
+    });
+}
+
+async function ensureReportShipments(data) {
+    const existing = getReportShipments(data);
+    if (Array.isArray(existing) && existing.length > 0) {
+        return;
+    }
+
+    try {
+        const fallbackResponse = await api.get('/admin/shipments/management');
+        if (fallbackResponse.success && Array.isArray(fallbackResponse.data)) {
+            data.shipments = fallbackResponse.data;
+        }
+    } catch (_) {
+        // Ignore fallback errors; the UI will show empty state.
+    }
+}
+
+function getReportShipments(data) {
+    if (!data) return [];
+    return (
+        data.shipments ||
+        data.shipmentDetails ||
+        data.shipmentsDetails ||
+        data.items ||
+        []
+    );
+}
+
+function formatReportDate(value) {
+    if (!value) return '-';
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
+}
+
+function resolveReportPayment(shipment) {
+    if (!shipment) return '-';
+    if (shipment.payment) return shipment.payment;
+    if (shipment.paymentStatus) return shipment.paymentStatus;
+    if (typeof shipment.paymentConfirmed === 'boolean') {
+        return shipment.paymentConfirmed ? 'Paid' : 'Pending';
+    }
+    return '-';
+}
+
+function resolveReportAmount(shipment) {
+    const amount = shipment?.amountPaid ?? shipment?.cost ?? shipment?.amount ?? null;
+    if (amount === null || amount === undefined || Number.isNaN(Number(amount))) {
+        return '-';
+    }
+    return `KES ${Number(amount).toLocaleString()}`;
+}
+
+function resolveReportStatus(shipment) {
+    const status = String(shipment?.status || shipment?.shipmentStatus || '').toUpperCase();
+    if (!status) return '-';
+    return formatShipmentStatus(status);
+}
+
+function normalizeReportCell(value, fallback = '-') {
+    const text = String(value ?? '').trim();
+    return text ? text : fallback;
+}
+
+function renderReportShipmentsTable(data) {
+    const tbody = document.getElementById('reportShipmentsBody');
+    if (!tbody) return;
+    const shipments = filterShipmentsByReportRange(getReportShipments(data), data);
+
+    if (!Array.isArray(shipments) || shipments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" class="text-center">No shipments found for this report.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = shipments.map((shipment) => `
+        <tr>
+            <td>${normalizeReportCell(shipment.shipmentId)}</td>
+            <td>${normalizeReportCell(shipment.customerName || shipment.customer || shipment.customerFullName)}</td>
+            <td>${normalizeReportCell(shipment.customerPhoneNumber || shipment.customerPhone || shipment.phoneNumber)}</td>
+            <td>${normalizeReportCell(shipment.containerNumber || shipment.containerNo)}</td>
+            <td>${normalizeReportCell(shipment.originPort || shipment.origin)}</td>
+            <td>${normalizeReportCell(shipment.destinationPort || shipment.destination)}</td>
+            <td>${normalizeReportCell(resolveReportStatus(shipment))}</td>
+            <td>${normalizeReportCell(resolveReportPayment(shipment))}</td>
+            <td>${normalizeReportCell(shipment.driverName || shipment.driver)}</td>
+            <td>${normalizeReportCell(shipment.truckPlateNumber || shipment.plateNumber || shipment.truckPlate)}</td>
+            <td>${normalizeReportCell(resolveReportAmount(shipment))}</td>
+            <td>${normalizeReportCell(formatReportDate(shipment.createdAt || shipment.assignedAt || shipment.updatedAt || shipment.date))}</td>
+        </tr>
+    `).join('');
+}
+
+function buildReportReceiptDocument(data) {
+    const safe = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const reportType = data?.reportType || 'Report';
+    const from = data?.from ? new Date(data.from).toLocaleString() : '-';
+    const to = data?.to ? new Date(data.to).toLocaleString() : '-';
+    const shipments = getReportShipments(data);
+
+    const rows = (Array.isArray(shipments) && shipments.length > 0)
+        ? shipments.map((shipment) => `
+            <tr>
+                <td>${safe(normalizeReportCell(shipment.shipmentId))}</td>
+                <td>${safe(normalizeReportCell(shipment.customerName || shipment.customer || shipment.customerFullName))}</td>
+                <td>${safe(normalizeReportCell(shipment.customerPhoneNumber || shipment.customerPhone || shipment.phoneNumber))}</td>
+                <td>${safe(normalizeReportCell(shipment.containerNumber || shipment.containerNo))}</td>
+                <td>${safe(normalizeReportCell(shipment.originPort || shipment.origin))}</td>
+                <td>${safe(normalizeReportCell(shipment.destinationPort || shipment.destination))}</td>
+                <td>${safe(normalizeReportCell(resolveReportStatus(shipment)))}</td>
+                <td>${safe(normalizeReportCell(resolveReportPayment(shipment)))}</td>
+                <td>${safe(normalizeReportCell(shipment.driverName || shipment.driver))}</td>
+                <td>${safe(normalizeReportCell(shipment.truckPlateNumber || shipment.plateNumber || shipment.truckPlate))}</td>
+                <td>${safe(normalizeReportCell(resolveReportAmount(shipment)))}</td>
+                <td>${safe(normalizeReportCell(formatReportDate(shipment.createdAt || shipment.assignedAt || shipment.updatedAt || shipment.date)))}</td>
+            </tr>
+        `).join('')
+        : `<tr><td colspan="12">No shipments found for this report.</td></tr>`;
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safe(reportType)} Receipt</title>
+  <style>
+    body { font-family: Calibri, "Segoe UI", Arial, sans-serif; margin: 24px; color: #111827; }
+    .receipt { border: 1px solid #e5e7eb; padding: 24px; border-radius: 12px; max-width: 1100px; margin: 0 auto; }
+    .header { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 16px; text-align: left; background: #0f2453; color: #f9fafb; padding: 16px; border-radius: 12px; }
+    .brand { max-width: 360px; }
+    .brand-name { font-size: 20px; font-weight: 700; color: #f9fafb; }
+    .brand-subtitle { font-size: 12px; color: #e5e7eb; margin-top: 4px; }
+    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: #e5e7eb; margin: 0; }
+    .meta { font-size: 13px; color: #e5e7eb; }
+    .summary { margin-top: 16px; }
+    .summary-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; }
+    .summary-grid li span { display: block; font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; }
+    .summary-grid li strong { font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12.5px; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; font-weight: 700; }
+    .footer { margin-top: 24px; font-size: 12px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+    .footer-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .footer-bottom { margin-top: 10px; font-size: 12px; color: #6b7280; }
+    @media print { body { margin: 0; } .receipt { border: none; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-name">PortLink</div>
+        <div class="brand-subtitle">Port Management System</div>
+      </div>
+      <p class="label">${safe(reportType)} Receipt</p>
+      <div class="meta">Period: ${safe(from)} to ${safe(to)}</div>
+      <div class="meta">Total Shipments: ${safe(data?.totalShipments ?? (Array.isArray(shipments) ? shipments.length : 0))}</div>
+    </div>
+    <div class="summary">
+      <ul class="summary-grid">
+        <li><span>Total Revenue</span><strong>KES ${safe(Number(data?.totalRevenue ?? 0).toLocaleString())}</strong></li>
+        <li><span>Assigned</span><strong>${safe(data?.assigned ?? 0)}</strong></li>
+        <li><span>Completed</span><strong>${safe(data?.completed ?? 0)}</strong></li>
+        <li><span>In Transit</span><strong>${safe(data?.inTransit ?? 0)}</strong></li>
+        <li><span>Pending</span><strong>${safe(data?.pending ?? 0)}</strong></li>
+        <li><span>Payments</span><strong>${safe(data?.paymentCount ?? 0)}</strong></li>
+      </ul>
+    </div>
+    <h3 style="margin: 16px 0 0;">Shipment Details</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Shipment ID</th>
+          <th>Customer</th>
+          <th>Phone</th>
+          <th>Container No</th>
+          <th>Origin</th>
+          <th>Destination</th>
+          <th>Status</th>
+          <th>Payment</th>
+          <th>Driver</th>
+          <th>Truck</th>
+          <th>Amount</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>
+    <div class="footer">
+      <div class="footer-top">
+        <div class="brand-name">Port<span>Link</span></div>
+      </div>
+      <div class="footer-bottom">&copy; 2026 PortLink System. All rights reserved. | Boniface Muinde</div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+function printReportReceipt() {
+    const data = currentReportData || {};
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        showToast('Popup blocked. Allow popups to print.', 'warning');
+        return;
+    }
+    const html = buildReportReceiptDocument(data);
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.onload = () => {
+        printWindow.print();
+    };
 }

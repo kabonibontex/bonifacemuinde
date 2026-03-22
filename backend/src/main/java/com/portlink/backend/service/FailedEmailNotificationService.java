@@ -3,6 +3,8 @@ package com.portlink.backend.service;
 import com.portlink.backend.model.EmailNotificationStatus;
 import com.portlink.backend.model.FailedEmailNotification;
 import com.portlink.backend.repository.FailedEmailNotificationRepository;
+import com.portlink.backend.repository.ContactMessageRepository;
+import com.portlink.backend.model.ContactMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -18,6 +20,7 @@ public class FailedEmailNotificationService {
 
     private final FailedEmailNotificationRepository repository;
     private final JavaMailSender mailSender;
+    private final ContactMessageRepository contactMessageRepository;
 
     @Value("${spring.mail.username:}")
     private String senderEmail;
@@ -93,6 +96,12 @@ public class FailedEmailNotificationService {
         return sentCount;
     }
 
+    public void deleteNotification(String notificationId) {
+        FailedEmailNotification item = repository.findByNotificationId(notificationId)
+                .orElseThrow(() -> new IllegalStateException("Notification not found"));
+        repository.delete(item);
+    }
+
     private FailedEmailNotification resend(FailedEmailNotification item) {
         item.setLastTriedAt(LocalDateTime.now());
         item.setRetryCount(Math.max(0, item.getRetryCount()) + 1);
@@ -114,11 +123,38 @@ public class FailedEmailNotificationService {
             item.setStatus(EmailNotificationStatus.SENT);
             item.setSentAt(LocalDateTime.now());
             item.setLastError(null);
+            recordSentNotification(item);
         } catch (Exception ex) {
             item.setStatus(EmailNotificationStatus.FAILED);
             item.setLastError(safe(ex.getMessage()));
         }
         return repository.save(item);
+    }
+
+    private void recordSentNotification(FailedEmailNotification item) {
+        if (item == null || item.getNotificationId() == null || item.getNotificationId().isBlank()) {
+            return;
+        }
+        String messageId = "OUT-" + item.getNotificationId();
+        ContactMessage existing = contactMessageRepository.findByMessageId(messageId);
+        if (existing != null) {
+            return;
+        }
+
+        ContactMessage message = new ContactMessage();
+        message.setMessageId(messageId);
+        message.setSource("SYSTEM");
+        message.setName(item.getToEmail());
+        message.setEmail(item.getToEmail());
+        message.setSubject(item.getSubject());
+        message.setMessage(item.getBody());
+        message.setReplied(true);
+        message.setReplySubject(item.getSubject());
+        message.setReplyMessage(item.getBody());
+        message.setRepliedBy("System");
+        message.setRepliedAt(item.getSentAt() != null ? item.getSentAt() : LocalDateTime.now());
+        message.setCreatedAt(item.getSentAt() != null ? item.getSentAt() : LocalDateTime.now());
+        contactMessageRepository.save(message);
     }
 
     private String buildDedupeKey(String channel,

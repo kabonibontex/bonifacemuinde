@@ -11,6 +11,7 @@ import com.portlink.backend.dto.AdminCustomerResponse;
 import com.portlink.backend.dto.AdminCustomerUpdateRequest;
 import com.portlink.backend.dto.AdminAssignedShipmentResponse;
 import com.portlink.backend.dto.AdminShipmentManagementResponse;
+import com.portlink.backend.dto.AdminReportShipmentResponse;
 import com.portlink.backend.dto.AdminShipmentReassignRequest;
 import com.portlink.backend.dto.AdminSummaryResponse;
 import com.portlink.backend.dto.AdminUpdateRequest;
@@ -716,6 +717,16 @@ public class AdminController {
         data.put("sent", sent);
         return ResponseEntity.ok(ApiResponse.success("Pending failed email notifications resend attempted", data));
     }
+
+    @DeleteMapping("/email-notifications/failed/{notificationId}")
+    public ResponseEntity<?> deleteFailedEmailNotification(@PathVariable String notificationId) {
+        try {
+            failedEmailNotificationService.deleteNotification(notificationId);
+            return ResponseEntity.ok(ApiResponse.success("Failed email notification deleted", null));
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage()));
+        }
+    }
     
     @PutMapping("/drivers/{driverId}/assign")
     public ResponseEntity<?> assignDriverToTruck(@PathVariable String driverId,
@@ -1181,6 +1192,61 @@ public class AdminController {
                 .mapToDouble(Payment::getAmount)
                 .sum();
 
+        List<AdminReportShipmentResponse> reportShipments = scopedShipments.stream()
+                .map(shipment -> {
+                    User customer = shipment.getCustomerId() != null
+                            ? userRepository.findByUserId(shipment.getCustomerId()).orElse(null)
+                            : null;
+                    Driver driver = shipment.getDriverId() != null
+                            ? driverRepository.findByDriverId(shipment.getDriverId()).orElse(null)
+                            : null;
+                    Truck truck = shipment.getTruckId() != null
+                            ? truckRepository.findByTruckId(shipment.getTruckId()).orElse(null)
+                            : null;
+
+                    List<Payment> payments = paymentRepository.findByShipmentIdOrderByPaymentDateDesc(shipment.getShipmentId());
+                    Payment payment = payments != null && !payments.isEmpty() ? payments.get(0) : null;
+
+                    String customerName = customer != null
+                            ? (customer.getFullName() != null && !customer.getFullName().isBlank()
+                                ? customer.getFullName()
+                                : (customer.getUsername() != null && !customer.getUsername().isBlank()
+                                    ? customer.getUsername()
+                                    : customer.getUserId()))
+                            : "-";
+                    String customerPhone = customer != null && customer.getPhoneNumber() != null && !customer.getPhoneNumber().isBlank()
+                            ? customer.getPhoneNumber()
+                            : "-";
+                    String statusValue = shipment.getStatus() != null ? shipment.getStatus().name() : "PENDING";
+
+                    String paymentStatus;
+                    if (payment != null && payment.getStatus() != null) {
+                        paymentStatus = payment.getStatus() == PaymentStatus.COMPLETED
+                                ? "Paid"
+                                : (payment.getStatus() == PaymentStatus.FAILED ? "Failed" : "Pending");
+                    } else {
+                        paymentStatus = shipment.isPaymentConfirmed() ? "Paid" : "Pending";
+                    }
+
+                    double amount = payment != null ? payment.getAmount() : shipment.getCost();
+
+                    return new AdminReportShipmentResponse(
+                            shipment.getShipmentId(),
+                            customerName,
+                            customerPhone,
+                            shipment.getContainerNumber(),
+                            shipment.getOriginPort(),
+                            shipment.getDestinationPort(),
+                            statusValue,
+                            paymentStatus,
+                            driver != null ? driver.getName() : "-",
+                            truck != null ? truck.getPlateNumber() : "-",
+                            amount,
+                            shipment.getCreatedAt()
+                    );
+                })
+                .collect(Collectors.toList());
+
         Map<String, Object> report = new HashMap<>();
         report.put("reportType", label);
         report.put("from", from);
@@ -1192,6 +1258,7 @@ public class AdminController {
         report.put("completed", completed);
         report.put("totalRevenue", totalRevenue);
         report.put("paymentCount", scopedCompletedPayments.size());
+        report.put("shipments", reportShipments);
 
         return ResponseEntity.ok(ApiResponse.success(label + " report generated", report));
     }
