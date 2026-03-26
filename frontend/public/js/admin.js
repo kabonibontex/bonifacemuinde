@@ -2133,7 +2133,7 @@ async function assignDriver(event) {
     try {
         const response = await api.post('/admin/shipments/assign', assignment);
         if (response.success) {
-            showToast('Driver assigned successfully', 'success');
+            showToast('Driver assigned successfully', 'success', { refresh: true });
             loadAssignmentData();
         }
     } catch (error) {
@@ -2314,17 +2314,19 @@ function logout() {
 }
 
 // Show toast
-function showToast(message, type) {
+function showToast(message, type, options = {}) {
     const toast = document.getElementById('toast');
     toast.textContent = message;
     toast.className = `toast ${type}`;
     toast.classList.add('show');
+    const refresh = options && options.refresh === true;
+    const refreshDelayMs = Number.isFinite(options?.refreshDelayMs) ? options.refreshDelayMs : 500;
     
     setTimeout(() => {
         toast.classList.remove('show');
-        if (!window.__portlinkInterfaceRefreshScheduled) {
+        if (refresh && !window.__portlinkInterfaceRefreshScheduled) {
             window.__portlinkInterfaceRefreshScheduled = true;
-            setTimeout(() => window.location.reload(), 500);
+            setTimeout(() => window.location.reload(), refreshDelayMs);
         }
     }, 3000);
 }
