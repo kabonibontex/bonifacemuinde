@@ -1,18 +1,12 @@
 package com.portlink.backend.model;
 
 import com.portlink.backend.util.TimeUtil;
-import lombok.Data;
-import com.portlink.backend.util.TimeUtil;
-import org.springframework.data.annotation.Id;
-import com.portlink.backend.util.TimeUtil;
-import org.springframework.data.mongodb.core.index.Indexed;
-import com.portlink.backend.util.TimeUtil;
-import org.springframework.data.mongodb.core.mapping.Document;
-
-import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
-import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
+import lombok.Data;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 @Data
 @Document(collection = "failed_email_notifications")

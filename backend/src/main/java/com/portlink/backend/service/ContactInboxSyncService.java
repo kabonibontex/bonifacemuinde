@@ -2,44 +2,25 @@ package com.portlink.backend.service;
 
 import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.ContactMessage;
-import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.ContactMessageRepository;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.BodyPart;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.Folder;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.Flags;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.Message;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.Multipart;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.Session;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.Store;
-import com.portlink.backend.util.TimeUtil;
 import jakarta.mail.internet.InternetAddress;
-import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
-import com.portlink.backend.util.TimeUtil;
 import org.springframework.beans.factory.annotation.Value;
-import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
 
-import com.portlink.backend.util.TimeUtil;
 import java.nio.charset.StandardCharsets;
-import com.portlink.backend.util.TimeUtil;
 import java.security.MessageDigest;
-import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
-import com.portlink.backend.util.TimeUtil;
 import java.time.ZoneId;
-import com.portlink.backend.util.TimeUtil;
 import java.util.Date;
-import com.portlink.backend.util.TimeUtil;
 import java.util.Properties;
-import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
 
 @Service

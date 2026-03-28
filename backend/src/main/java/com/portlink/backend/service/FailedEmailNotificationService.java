@@ -1,30 +1,18 @@
 package com.portlink.backend.service;
-
 import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.EmailNotificationStatus;
-import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.FailedEmailNotification;
-import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.FailedEmailNotificationRepository;
-import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.ContactMessageRepository;
-import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.ContactMessage;
-import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
-import com.portlink.backend.util.TimeUtil;
 import org.springframework.beans.factory.annotation.Value;
-import com.portlink.backend.util.TimeUtil;
 import org.springframework.mail.SimpleMailMessage;
-import com.portlink.backend.util.TimeUtil;
 import org.springframework.mail.javamail.JavaMailSender;
-import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
-
-import com.portlink.backend.util.TimeUtil;
-import java.time.LocalDateTime;
-import com.portlink.backend.util.TimeUtil;
 import java.util.List;
+
+
 
 @Service
 @RequiredArgsConstructor
