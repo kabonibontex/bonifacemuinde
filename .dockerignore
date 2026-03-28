@@ -1,0 +1,7 @@
+.git
+.snapshots
+.vscode
+**/node_modules
+**/dist
+**/target
+backend/backend-run.log
