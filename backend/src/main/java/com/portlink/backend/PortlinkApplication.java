@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.cache.annotation.EnableCaching;
 import com.portlink.backend.util.TimeUtil;
-
+import jakarta.annotation.PostConstruct;
 import java.util.TimeZone;
 
 @SpringBootApplication
@@ -16,6 +16,11 @@ import java.util.TimeZone;
 @EnableAsync
 @EnableCaching
 public class PortlinkApplication {
+
+    @PostConstruct
+    void setDefaultTimeZone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Africa/Nairobi"));
+    }
 
     public static void main(String[] args) {
         TimeZone.setDefault(TimeZone.getTimeZone(TimeUtil.NAIROBI));
