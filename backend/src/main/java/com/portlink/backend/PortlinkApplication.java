@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.config.EnableMongoAuditing;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.cache.annotation.EnableCaching;
+import jakarta.annotation.PostConstruct;
+import java.util.TimeZone;
 
 @SpringBootApplication
 @EnableMongoAuditing
@@ -13,6 +15,11 @@ import org.springframework.cache.annotation.EnableCaching;
 @EnableAsync
 @EnableCaching
 public class PortlinkApplication {
+
+    @PostConstruct
+    void setDefaultTimeZone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Africa/Nairobi"));
+    }
 
     public static void main(String[] args) {
         SpringApplication.run(PortlinkApplication.class, args);
