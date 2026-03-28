@@ -1,5 +1,6 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -246,7 +247,7 @@ public class ProfileController {
                 if (request.getEmail() != null) user.setEmail(normalizeEmail(request.getEmail()));
                 if (request.getPhoneNumber() != null) user.setPhoneNumber(request.getPhoneNumber().trim());
                 if (request.getAvatarBase64() != null) user.setAvatarBase64(request.getAvatarBase64().trim());
-                user.setUpdatedAt(LocalDateTime.now());
+                user.setUpdatedAt(TimeUtil.now());
                 return;
             }
             if (role == UserRole.DRIVER) {
@@ -260,7 +261,7 @@ public class ProfileController {
             if (request.getEmail() != null) admin.setEmail(normalizeEmail(request.getEmail()));
             if (request.getPhoneNumber() != null) admin.setPhoneNumber(request.getPhoneNumber().trim());
             if (request.getAvatarBase64() != null) admin.setAvatarBase64(request.getAvatarBase64().trim());
-            admin.setUpdatedAt(LocalDateTime.now());
+            admin.setUpdatedAt(TimeUtil.now());
         }
 
         String validateEmailUpdate(String rawEmail) {
@@ -324,7 +325,7 @@ public class ProfileController {
         void setPassword(String encodedPassword) {
             if (role == UserRole.CUSTOMER) {
                 user.setPassword(encodedPassword);
-                user.setUpdatedAt(LocalDateTime.now());
+                user.setUpdatedAt(TimeUtil.now());
                 return;
             }
             if (role == UserRole.DRIVER) {
@@ -332,7 +333,7 @@ public class ProfileController {
                 return;
             }
             admin.setPassword(encodedPassword);
-            admin.setUpdatedAt(LocalDateTime.now());
+            admin.setUpdatedAt(TimeUtil.now());
         }
 
         void persist() {
@@ -348,3 +349,4 @@ public class ProfileController {
         }
     }
 }
+

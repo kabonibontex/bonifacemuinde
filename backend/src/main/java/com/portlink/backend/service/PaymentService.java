@@ -1,23 +1,39 @@
 package com.portlink.backend.service;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.Comparator;
+import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
+import com.portlink.backend.util.TimeUtil;
 import java.util.Map;
+import com.portlink.backend.util.TimeUtil;
 import java.util.List;
+import com.portlink.backend.util.TimeUtil;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
 
+import com.portlink.backend.util.TimeUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.portlink.backend.util.TimeUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Payment;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.PaymentStatus;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Shipment;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.PaymentRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.ShipmentRepository;
 
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
+import com.portlink.backend.util.TimeUtil;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -48,7 +64,7 @@ public class PaymentService {
         payment.setAmount(amount);
         payment.setPhoneNumber(phoneNumber);
         payment.setStatus(PaymentStatus.PENDING);
-        payment.setPaymentDate(LocalDateTime.now());
+        payment.setPaymentDate(TimeUtil.now());
         payment.setCheckoutRequestId(null);
         payment.setMpesaReceiptNumber(null);
         payment.setTransactionDesc(null);
@@ -95,7 +111,7 @@ public class PaymentService {
         }
         payment.setMpesaReceiptNumber(mpesaReceiptNumber);
         payment.setStatus(PaymentStatus.COMPLETED);
-        payment.setPaymentDate(LocalDateTime.now());
+        payment.setPaymentDate(TimeUtil.now());
         Payment saved = paymentRepository.save(payment);
 
         // Keep shipment payment state in sync immediately after callback success.
@@ -118,7 +134,7 @@ public class PaymentService {
         }
         payment.setStatus(PaymentStatus.FAILED);
         payment.setTransactionDesc(failureReason);
-        payment.setPaymentDate(LocalDateTime.now());
+        payment.setPaymentDate(TimeUtil.now());
         return paymentRepository.save(payment);
     }
     
@@ -129,7 +145,7 @@ public class PaymentService {
         payment.setShipmentId(shipmentId);
         payment.setAmount(amount);
         payment.setStatus(PaymentStatus.COMPLETED);
-        payment.setPaymentDate(LocalDateTime.now());
+        payment.setPaymentDate(TimeUtil.now());
         
         return paymentRepository.save(payment);
     }
@@ -182,7 +198,7 @@ public class PaymentService {
                         payment.setMpesaReceiptNumber(String.valueOf(receipt));
                     }
                 }
-                payment.setPaymentDate(LocalDateTime.now());
+                payment.setPaymentDate(TimeUtil.now());
                 return paymentRepository.save(payment);
             }
 
@@ -192,7 +208,7 @@ public class PaymentService {
                     || lowerDesc.contains("no response")) {
                 payment.setStatus(PaymentStatus.FAILED);
                 payment.setTransactionDesc(resultDesc);
-                payment.setPaymentDate(LocalDateTime.now());
+                payment.setPaymentDate(TimeUtil.now());
                 return paymentRepository.save(payment);
             }
         } catch (Exception ex) {
@@ -203,3 +219,5 @@ public class PaymentService {
         return payment;
     }
 }
+
+

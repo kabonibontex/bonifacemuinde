@@ -1,11 +1,18 @@
 package com.portlink.backend.service;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.UnlockCode;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.UnlockCodeRepository;
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
+import com.portlink.backend.util.TimeUtil;
 import java.security.SecureRandom;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
 
 @Service
@@ -24,7 +31,7 @@ public class UnlockCodeService {
             unlockCode.setCodeId("CODE-" + UUID.randomUUID().toString().substring(0, 8));
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = TimeUtil.now();
         LocalDateTime validUntil = now.plusHours(48);
 
         unlockCode.setShipmentId(shipmentId);
@@ -55,11 +62,11 @@ public class UnlockCodeService {
         boolean isValid = unlockCode.isValid() &&
                 unlockCode.getCode().equals(code) &&
                 expiry != null &&
-                expiry.isAfter(LocalDateTime.now()) &&
+                expiry.isAfter(TimeUtil.now()) &&
                 unlockCode.getUsedAt() == null;
         
         if (isValid) {
-            unlockCode.setUsedAt(LocalDateTime.now());
+            unlockCode.setUsedAt(TimeUtil.now());
             unlockCode.setValid(false);
             unlockCodeRepository.save(unlockCode);
         }
@@ -78,3 +85,5 @@ public class UnlockCodeService {
         return code.toString();
     }
 }
+
+

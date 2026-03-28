@@ -1,5 +1,6 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.ApiResponse;
 import com.portlink.backend.dto.AssignmentRequest;
 import com.portlink.backend.dto.ShipmentRequest;
@@ -110,7 +111,7 @@ public class ShipmentController {
             );
             shipment.setAssignedByAdminName(resolveAssignedByAdminName(authentication));
             if (shipment.getAssignedAt() == null) {
-                shipment.setAssignedAt(LocalDateTime.now());
+                shipment.setAssignedAt(TimeUtil.now());
             }
             shipment = shipmentRepository.save(shipment);
             ShipmentResponse response = mapToResponse(shipment);
@@ -238,3 +239,4 @@ public class ShipmentController {
                 : adminUser.getUsername();
     }
 }
+

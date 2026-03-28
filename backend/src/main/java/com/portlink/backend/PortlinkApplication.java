@@ -6,6 +6,9 @@ import org.springframework.data.mongodb.config.EnableMongoAuditing;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.cache.annotation.EnableCaching;
+import com.portlink.backend.util.TimeUtil;
+
+import java.util.TimeZone;
 
 @SpringBootApplication
 @EnableMongoAuditing
@@ -15,6 +18,7 @@ import org.springframework.cache.annotation.EnableCaching;
 public class PortlinkApplication {
 
     public static void main(String[] args) {
+        TimeZone.setDefault(TimeZone.getTimeZone(TimeUtil.NAIROBI));
         SpringApplication.run(PortlinkApplication.class, args);
         
         System.out.println("""

@@ -1,44 +1,84 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AssignmentRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.ApiResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminCreateRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminPasswordRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminDriverUpdateRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminDriverEarningsUpdateRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminDriverStatusRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminCustomerResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminCustomerUpdateRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminAssignedShipmentResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminShipmentManagementResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminReportShipmentResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminShipmentReassignRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminSummaryResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminUpdateRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.AdminTruckUpdateRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.ContactReplyRequest;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.*;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.*;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.AssignmentEmailService;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.ContactEmailService;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.ContactInboxSyncService;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.FailedEmailNotificationService;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.ShipmentService;
+import com.portlink.backend.util.TimeUtil;
 import jakarta.validation.Valid;
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.http.HttpStatus;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.http.ResponseEntity;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.security.core.Authentication;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.*;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDate;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.HashMap;
+import com.portlink.backend.util.TimeUtil;
 import java.util.List;
+import com.portlink.backend.util.TimeUtil;
 import java.util.Map;
+import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
+import com.portlink.backend.util.TimeUtil;
 import java.util.ArrayList;
+import com.portlink.backend.util.TimeUtil;
 import java.util.stream.Collectors;
+import com.portlink.backend.util.TimeUtil;
 import java.util.Objects;
 
 @RestController
@@ -96,8 +136,8 @@ public class AdminController {
         driver.setCurrentPeriodAssignedDays(0);
         driver.setPaymentMonth(0);
         driver.setPaymentYear(0);
-        driver.setEarningsUpdatedAt(LocalDateTime.now());
-        driver.setCreatedAt(LocalDateTime.now());
+        driver.setEarningsUpdatedAt(TimeUtil.now());
+        driver.setCreatedAt(TimeUtil.now());
         driverRepository.save(driver);
         return ResponseEntity.ok(ApiResponse.success("Driver added successfully", driver));
     }
@@ -193,8 +233,8 @@ public class AdminController {
         String phoneNumber = request.getPhoneNumber() == null ? "" : request.getPhoneNumber().trim();
         admin.setPhoneNumber(phoneNumber.isBlank() ? null : phoneNumber);
         admin.setActive(request.getActive() == null || request.getActive());
-        admin.setCreatedAt(LocalDateTime.now());
-        admin.setUpdatedAt(LocalDateTime.now());
+        admin.setCreatedAt(TimeUtil.now());
+        admin.setUpdatedAt(TimeUtil.now());
         admin.setCreatedByUserId(creator.getUserId());
         adminRepository.save(admin);
 
@@ -280,7 +320,7 @@ public class AdminController {
             target.setPassword(passwordEncoder.encode(request.getPassword()));
         }
 
-        target.setUpdatedAt(LocalDateTime.now());
+        target.setUpdatedAt(TimeUtil.now());
         adminRepository.save(target);
 
         AdminSummaryResponse response = new AdminSummaryResponse(
@@ -620,7 +660,7 @@ public class AdminController {
         if (request.getActive() != null) {
             customer.setActive(request.getActive());
         }
-        customer.setUpdatedAt(LocalDateTime.now());
+        customer.setUpdatedAt(TimeUtil.now());
         userRepository.save(customer);
 
         AdminCustomerResponse response = new AdminCustomerResponse(
@@ -698,7 +738,7 @@ public class AdminController {
             contactMessage.setRepliedBy(adminName);
             if (sent) {
                 contactMessage.setReplied(true);
-                contactMessage.setRepliedAt(LocalDateTime.now());
+                contactMessage.setRepliedAt(TimeUtil.now());
             } else {
                 contactMessage.setReplied(false);
                 contactMessage.setRepliedAt(null);
@@ -906,7 +946,7 @@ public class AdminController {
                     driver.setCurrentPeriodAssignedDays(Math.max(0, update.getAssignedDays()));
                     driver.setPaymentMonth(Math.max(0, update.getPaymentMonth()));
                     driver.setPaymentYear(Math.max(0, update.getPaymentYear()));
-                    driver.setEarningsUpdatedAt(LocalDateTime.now());
+                    driver.setEarningsUpdatedAt(TimeUtil.now());
                     return driverRepository.save(driver);
                 })
                 .filter(Objects::nonNull)
@@ -1200,13 +1240,13 @@ public class AdminController {
     @GetMapping("/reports/{type}")
     public ResponseEntity<?> generateReport(@PathVariable String type) {
         String normalized = type == null ? "" : type.trim().toLowerCase();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = TimeUtil.now();
         LocalDateTime from;
         String label;
 
         switch (normalized) {
             case "daily":
-                from = LocalDate.now().atStartOfDay();
+                from = TimeUtil.today().atStartOfDay();
                 label = "Daily";
                 break;
             case "weekly":
@@ -1348,7 +1388,7 @@ public class AdminController {
         shipment.setDriverId(null);
         shipment.setTruckId(null);
         shipment.setStatus(ShipmentStatus.PENDING);
-        shipment.setUpdatedAt(LocalDateTime.now());
+        shipment.setUpdatedAt(TimeUtil.now());
         shipmentRepository.save(shipment);
     }
 
@@ -1395,8 +1435,8 @@ public class AdminController {
                         ? "Unknown Admin"
                         : assignedByAdminName
         );
-        shipment.setAssignedAt(LocalDateTime.now());
-        shipment.setUpdatedAt(LocalDateTime.now());
+        shipment.setAssignedAt(TimeUtil.now());
+        shipment.setUpdatedAt(TimeUtil.now());
         shipmentRepository.save(shipment);
 
         truck.setCurrentDriverId(driverId);
@@ -1466,7 +1506,7 @@ public class AdminController {
             return;
         }
 
-        LocalDate now = LocalDate.now();
+        LocalDate now = TimeUtil.today();
         int month = now.getMonthValue();
         int year = now.getYear();
         int assignedShipments = (int) shipmentRepository.findByDriverId(driver.getDriverId()).stream()
@@ -1482,6 +1522,8 @@ public class AdminController {
         driver.setCurrentPeriodTotalPay(Math.max(0, driver.getMonthlyPay()) + allowance);
         driver.setPaymentMonth(month);
         driver.setPaymentYear(year);
-        driver.setEarningsUpdatedAt(LocalDateTime.now());
+        driver.setEarningsUpdatedAt(TimeUtil.now());
     }
 }
+
+

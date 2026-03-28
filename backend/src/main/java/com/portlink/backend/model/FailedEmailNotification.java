@@ -1,11 +1,17 @@
 package com.portlink.backend.model;
 
+import com.portlink.backend.util.TimeUtil;
 import lombok.Data;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.data.annotation.Id;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.data.mongodb.core.index.Indexed;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
 
 @Data
@@ -60,8 +66,10 @@ public class FailedEmailNotification {
         item.setStatus(EmailNotificationStatus.PENDING);
         item.setLastError(lastError);
         item.setRetryCount(0);
-        item.setCreatedAt(LocalDateTime.now());
-        item.setUpdatedAt(LocalDateTime.now());
+        item.setCreatedAt(TimeUtil.now());
+        item.setUpdatedAt(TimeUtil.now());
         return item;
     }
 }
+
+

@@ -1,12 +1,20 @@
 package com.portlink.backend.service;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.*;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.*;
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDate;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.List;
+import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
 
 @Service
@@ -26,8 +34,8 @@ public class ShipmentService {
         shipment.setCustomerId(customerId);
         shipment.setStatus(ShipmentStatus.PENDING);
         shipment.setPaymentConfirmed(false);
-        shipment.setCreatedAt(LocalDateTime.now());
-        shipment.setUpdatedAt(LocalDateTime.now());
+        shipment.setCreatedAt(TimeUtil.now());
+        shipment.setUpdatedAt(TimeUtil.now());
         
         // Calculate cost based on distance
         shipment.setCost(calculateShippingCost(shipment.getDistance()));
@@ -77,8 +85,8 @@ public class ShipmentService {
 
         shipment.setDriverId(driverId);
         shipment.setTruckId(truckId);
-        shipment.setAssignedAt(LocalDateTime.now());
-        shipment.setUpdatedAt(LocalDateTime.now());
+        shipment.setAssignedAt(TimeUtil.now());
+        shipment.setUpdatedAt(TimeUtil.now());
         shipment = shipmentRepository.save(shipment);
 
         driver.setStatus(DriverStatus.ON_TRIP);
@@ -106,12 +114,12 @@ public class ShipmentService {
                         "Status can be updated to DELIVERED only when current status is IN_TRANSIT and payment is confirmed"
                 );
             }
-            shipment.setActualArrival(LocalDateTime.now());
+            shipment.setActualArrival(TimeUtil.now());
             releaseAssignedDriverAndTruck(shipment);
         }
         
         shipment.setStatus(status);
-        shipment.setUpdatedAt(LocalDateTime.now());
+        shipment.setUpdatedAt(TimeUtil.now());
         return shipmentRepository.save(shipment);
     }
     
@@ -130,7 +138,7 @@ public class ShipmentService {
         
         String unlockCode = unlockCodeService.generateUnlockCode(shipmentId, adminName, customerName);
         shipment.setUnlockCode(unlockCode);
-        shipment.setUnlockCodeGeneratedAt(LocalDateTime.now());
+        shipment.setUnlockCodeGeneratedAt(TimeUtil.now());
         shipmentRepository.save(shipment);
         
         return unlockCode;
@@ -240,7 +248,7 @@ public class ShipmentService {
             return;
         }
 
-        LocalDate now = LocalDate.now();
+        LocalDate now = TimeUtil.today();
         int month = now.getMonthValue();
         int year = now.getYear();
         int assignedShipments = (int) shipmentRepository.findByDriverId(driver.getDriverId()).stream()
@@ -256,6 +264,8 @@ public class ShipmentService {
         driver.setCurrentPeriodTotalPay(Math.max(0, driver.getMonthlyPay()) + allowance);
         driver.setPaymentMonth(month);
         driver.setPaymentYear(year);
-        driver.setEarningsUpdatedAt(LocalDateTime.now());
+        driver.setEarningsUpdatedAt(TimeUtil.now());
     }
 }
+
+

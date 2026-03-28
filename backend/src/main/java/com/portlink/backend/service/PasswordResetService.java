@@ -1,21 +1,37 @@
 package com.portlink.backend.service;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Admin;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Driver;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.User;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.AdminRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.DriverRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.UserRepository;
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
+import com.portlink.backend.util.TimeUtil;
 import lombok.extern.slf4j.Slf4j;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.beans.factory.annotation.Value;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.mail.SimpleMailMessage;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.mail.javamail.JavaMailSender;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.Optional;
+import com.portlink.backend.util.TimeUtil;
 import java.util.UUID;
 
 @Service
@@ -47,19 +63,19 @@ public class PasswordResetService {
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             user.setResetToken(resetToken);
-            user.setResetTokenExpiry(LocalDateTime.now().plusHours(1)); // 1 hour expiry
+            user.setResetTokenExpiry(TimeUtil.now().plusHours(1)); // 1 hour expiry
             userRepository.save(user);
             username = user.getUsername();
         } else if (driverOpt.isPresent()) {
             Driver driver = driverOpt.get();
             driver.setResetToken(resetToken);
-            driver.setResetTokenExpiry(LocalDateTime.now().plusHours(1));
+            driver.setResetTokenExpiry(TimeUtil.now().plusHours(1));
             driverRepository.save(driver);
             username = driver.getUsername();
         } else if (adminOpt.isPresent()) {
             Admin admin = adminOpt.get();
             admin.setResetToken(resetToken);
-            admin.setResetTokenExpiry(LocalDateTime.now().plusHours(1));
+            admin.setResetTokenExpiry(TimeUtil.now().plusHours(1));
             adminRepository.save(admin);
             username = admin.getUsername();
         } else {
@@ -135,6 +151,8 @@ public class PasswordResetService {
     }
 
     private boolean isTokenValid(LocalDateTime expiry) {
-        return expiry != null && expiry.isAfter(LocalDateTime.now());
+        return expiry != null && expiry.isAfter(TimeUtil.now());
     }
 }
+
+

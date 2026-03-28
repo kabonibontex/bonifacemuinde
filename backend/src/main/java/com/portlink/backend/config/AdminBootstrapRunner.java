@@ -1,5 +1,6 @@
 package com.portlink.backend.config;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -73,8 +74,8 @@ public class AdminBootstrapRunner implements ApplicationRunner {
             migrated.setPhoneNumber(legacyUser.getPhoneNumber());
             migrated.setFullName(legacyUser.getFullName());
             migrated.setActive(legacyUser.isActive());
-            migrated.setCreatedAt(legacyUser.getCreatedAt() == null ? LocalDateTime.now() : legacyUser.getCreatedAt());
-            migrated.setUpdatedAt(LocalDateTime.now());
+            migrated.setCreatedAt(legacyUser.getCreatedAt() == null ? TimeUtil.now() : legacyUser.getCreatedAt());
+            migrated.setUpdatedAt(TimeUtil.now());
             adminRepository.save(migrated);
             userRepository.delete(legacyUser);
             System.out.println("✅ Migrated legacy admin user to admins collection: " + username);
@@ -94,8 +95,8 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         admin.setPhoneNumber(phoneNumber);
         admin.setFullName(fullName);
         admin.setActive(true);
-        admin.setCreatedAt(LocalDateTime.now());
-        admin.setUpdatedAt(LocalDateTime.now());
+        admin.setCreatedAt(TimeUtil.now());
+        admin.setUpdatedAt(TimeUtil.now());
 
         adminRepository.save(admin);
         System.out.println("✅ Backend admin account created for username: " + username);
@@ -105,3 +106,4 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         return value == null || value.trim().isEmpty();
     }
 }
+

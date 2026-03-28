@@ -1,5 +1,6 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.ApiResponse;
 import com.portlink.backend.dto.ContactMessageRequest;
 import com.portlink.backend.dto.StatisticsResponse;
@@ -94,7 +95,7 @@ public class PublicController {
         Map<String, String> status = new HashMap<>();
         status.put("status", "UP");
         status.put("service", "PortLink System");
-        status.put("timestamp", java.time.LocalDateTime.now().toString());
+        status.put("timestamp", TimeUtil.now().toString());
         return ResponseEntity.ok(status);
     }
 
@@ -110,7 +111,7 @@ public class PublicController {
             contactMessage.setSubject("Website Contact Form");
             contactMessage.setMessage(request.getMessage().trim());
             contactMessage.setReplied(false);
-            contactMessage.setCreatedAt(LocalDateTime.now());
+            contactMessage.setCreatedAt(TimeUtil.now());
 
             contactMessageRepository.save(contactMessage);
             boolean sent = contactEmailService.sendNewContactNotification(contactMessage);
@@ -128,3 +129,4 @@ public class PublicController {
         }
     }
 }
+

@@ -1,5 +1,6 @@
 package com.portlink.backend.config;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Admin;
 import com.portlink.backend.model.Driver;
 import com.portlink.backend.model.DriverStatus;
@@ -61,8 +62,8 @@ public class RoleCollectionMigrationRunner implements ApplicationRunner {
             admin.setPhoneNumber(user.getPhoneNumber());
             admin.setFullName(user.getFullName());
             admin.setActive(user.isActive());
-            admin.setCreatedAt(user.getCreatedAt() == null ? LocalDateTime.now() : user.getCreatedAt());
-            admin.setUpdatedAt(LocalDateTime.now());
+            admin.setCreatedAt(user.getCreatedAt() == null ? TimeUtil.now() : user.getCreatedAt());
+            admin.setUpdatedAt(TimeUtil.now());
             adminRepository.save(admin);
         }
         userRepository.delete(user);
@@ -78,7 +79,7 @@ public class RoleCollectionMigrationRunner implements ApplicationRunner {
             driver.setPhoneNumber(user.getPhoneNumber());
             driver.setEmail(user.getEmail());
             driver.setStatus(DriverStatus.AVAILABLE);
-            driver.setCreatedAt(user.getCreatedAt() == null ? LocalDateTime.now() : user.getCreatedAt());
+            driver.setCreatedAt(user.getCreatedAt() == null ? TimeUtil.now() : user.getCreatedAt());
         }
         driver.setPassword(user.getPassword());
         if (driver.getLicenseNumber() == null || driver.getLicenseNumber().isBlank()) {
@@ -116,3 +117,4 @@ public class RoleCollectionMigrationRunner implements ApplicationRunner {
         return prefix + existingId;
     }
 }
+

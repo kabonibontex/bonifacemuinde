@@ -1,17 +1,29 @@
 package com.portlink.backend.service;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.EmailNotificationStatus;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.FailedEmailNotification;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.FailedEmailNotificationRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.ContactMessageRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.ContactMessage;
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.beans.factory.annotation.Value;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.mail.SimpleMailMessage;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.mail.javamail.JavaMailSender;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.stereotype.Service;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.util.List;
 
 @Service
@@ -53,9 +65,9 @@ public class FailedEmailNotificationService {
         if (existing != null) {
             existing.setStatus(EmailNotificationStatus.FAILED);
             existing.setLastError(safe(errorMessage));
-            existing.setLastTriedAt(LocalDateTime.now());
+            existing.setLastTriedAt(TimeUtil.now());
             existing.setRetryCount(Math.max(0, existing.getRetryCount()) + 1);
-            existing.setUpdatedAt(LocalDateTime.now());
+            existing.setUpdatedAt(TimeUtil.now());
             return repository.save(existing);
         }
 
@@ -103,9 +115,9 @@ public class FailedEmailNotificationService {
     }
 
     private FailedEmailNotification resend(FailedEmailNotification item) {
-        item.setLastTriedAt(LocalDateTime.now());
+        item.setLastTriedAt(TimeUtil.now());
         item.setRetryCount(Math.max(0, item.getRetryCount()) + 1);
-        item.setUpdatedAt(LocalDateTime.now());
+        item.setUpdatedAt(TimeUtil.now());
 
         try {
             SimpleMailMessage mail = new SimpleMailMessage();
@@ -121,7 +133,7 @@ public class FailedEmailNotificationService {
             mailSender.send(mail);
 
             item.setStatus(EmailNotificationStatus.SENT);
-            item.setSentAt(LocalDateTime.now());
+            item.setSentAt(TimeUtil.now());
             item.setLastError(null);
             recordSentNotification(item);
         } catch (Exception ex) {
@@ -152,8 +164,8 @@ public class FailedEmailNotificationService {
         message.setReplySubject(item.getSubject());
         message.setReplyMessage(item.getBody());
         message.setRepliedBy("System");
-        message.setRepliedAt(item.getSentAt() != null ? item.getSentAt() : LocalDateTime.now());
-        message.setCreatedAt(item.getSentAt() != null ? item.getSentAt() : LocalDateTime.now());
+        message.setRepliedAt(item.getSentAt() != null ? item.getSentAt() : TimeUtil.now());
+        message.setCreatedAt(item.getSentAt() != null ? item.getSentAt() : TimeUtil.now());
         contactMessageRepository.save(message);
     }
 
@@ -191,3 +203,5 @@ public class FailedEmailNotificationService {
         return value.trim();
     }
 }
+
+

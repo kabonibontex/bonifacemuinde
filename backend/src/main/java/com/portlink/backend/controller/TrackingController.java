@@ -1,5 +1,6 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Location;
 import com.portlink.backend.model.Shipment;
 import com.portlink.backend.repository.LocationRepository;
@@ -28,7 +29,7 @@ public class TrackingController {
     public ResponseEntity<?> updateLocation(@PathVariable String shipmentId,
                                            @RequestBody Location location) {
         location.setShipmentId(shipmentId);
-        location.setTimestamp(LocalDateTime.now());
+        location.setTimestamp(TimeUtil.now());
         locationRepository.save(location);
         
         Shipment shipment = shipmentRepository.findByShipmentId(shipmentId);
@@ -51,3 +52,7 @@ public class TrackingController {
         return ResponseEntity.ok(location);
     }
 }
+
+
+
+

@@ -1,5 +1,6 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -141,8 +142,8 @@ public class AuthController {
         user.setFullName(registerRequest.getFullName());
         user.setRole(requestedRole);
         user.setActive(true);
-        user.setCreatedAt(LocalDateTime.now());
-        user.setUpdatedAt(LocalDateTime.now());
+        user.setCreatedAt(TimeUtil.now());
+        user.setUpdatedAt(TimeUtil.now());
         
         userRepository.save(user);
         
@@ -313,3 +314,4 @@ public class AuthController {
         }
     }
 }
+

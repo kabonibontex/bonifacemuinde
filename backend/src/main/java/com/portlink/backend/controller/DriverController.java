@@ -1,42 +1,77 @@
 package com.portlink.backend.controller;
 
+import com.portlink.backend.util.TimeUtil;
 import java.util.HashMap;
+import com.portlink.backend.util.TimeUtil;
 import java.util.List;
+import com.portlink.backend.util.TimeUtil;
 import java.util.Map;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDate;
+import com.portlink.backend.util.TimeUtil;
 import java.time.LocalDateTime;
+import com.portlink.backend.util.TimeUtil;
 import java.time.format.DateTimeFormatter;
+import com.portlink.backend.util.TimeUtil;
 import java.time.format.DateTimeParseException;
 
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.http.ResponseEntity;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.http.HttpStatus;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.GetMapping;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.PathVariable;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.PostMapping;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.PutMapping;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.RequestMapping;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.RequestParam;
+import com.portlink.backend.util.TimeUtil;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.ApiResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.dto.DriverPaymentHistoryResponse;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Driver;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Payment;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.UnlockCode;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.Shipment;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.ShipmentStatus;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.DriverRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.PaymentRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.ShipmentRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.UnlockCodeRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.repository.UserRepository;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.model.User;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.ShipmentService;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.UnlockCodeService;
+import com.portlink.backend.util.TimeUtil;
 import com.portlink.backend.service.DriverCheckoutEmailService;
 
+import com.portlink.backend.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -64,7 +99,7 @@ public class DriverController {
 
     @GetMapping("/shipments/delivered-recent")
     public ResponseEntity<?> getRecentDeliveredShipments(@RequestParam String driverId) {
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(30);
+        LocalDateTime cutoff = TimeUtil.now().minusMinutes(30);
         List<Shipment> shipments = shipmentService.getDriverShipments(driverId).stream()
                 .filter(s -> s.getStatus() == ShipmentStatus.DELIVERED)
                 .filter(s -> s.getUpdatedAt() != null && !s.getUpdatedAt().isBefore(cutoff))
@@ -75,7 +110,7 @@ public class DriverController {
 
     @GetMapping("/shipments/delivered-today")
     public ResponseEntity<?> getTodayDeliveredShipments(@RequestParam String driverId) {
-        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfDay = TimeUtil.today().atStartOfDay();
         List<Shipment> shipments = shipmentService.getDriverShipments(driverId).stream()
                 .filter(s -> s.getStatus() == ShipmentStatus.DELIVERED)
                 .filter(s -> s.getUpdatedAt() != null && !s.getUpdatedAt().isBefore(startOfDay))
@@ -96,7 +131,7 @@ public class DriverController {
                     "message", "Checkout is allowed only when shipment status is DELIVERED"
             ));
         }
-        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfDay = TimeUtil.today().atStartOfDay();
         if (shipment.getUpdatedAt() == null || shipment.getUpdatedAt().isBefore(startOfDay)) {
             return ResponseEntity.badRequest().body(Map.of(
                     "message", "Checkout is allowed only for shipments delivered today"
@@ -313,3 +348,5 @@ public class DriverController {
         return null;
     }
 }
+
+
