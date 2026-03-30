@@ -233,8 +233,8 @@ const shipmentService = {
     return await api.put(`/driver/shipments/${shipmentId}/status?status=${status}&driverId=${driverId}`);
   },
 
-  checkout: async (shipmentId, driverId) => {
-    return await api.post(`/driver/shipments/${shipmentId}/checkout?driverId=${driverId}`);
+  checkout: async (shipmentId, driverId, payload) => {
+    return await api.post(`/driver/shipments/${shipmentId}/checkout?driverId=${driverId}`, payload || {});
   }
 };
 

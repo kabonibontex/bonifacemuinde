@@ -1103,10 +1103,8 @@ async function loadCheckoutShipments() {
         if (!checkoutSelect) return;
 
         if (!responseSucceeded(response) || shipments.length === 0) {
-            checkoutSelect.innerHTML = '<option value="">No shipment delivered today</option>';
+            checkoutSelect.innerHTML = '<option value="">No shipments available for checkout</option>';
             document.getElementById('checkoutDetails').style.display = 'none';
-            showToast('Checkout opens only for shipments delivered today', 'warning');
-            navigateToDriverSection('shipments');
             return;
         }
 
@@ -1430,6 +1428,10 @@ document.getElementById('checkoutShipmentSelect')?.addEventListener('change', as
                 document.getElementById('checkoutDestination').textContent = s.destinationPort;
                 document.getElementById('checkoutDistance').textContent = s.distance;
                 document.getElementById('checkoutCost').textContent = s.cost.toLocaleString();
+                const commentEl = document.getElementById('checkoutComment');
+                const passwordEl = document.getElementById('checkoutPassword');
+                if (commentEl) commentEl.value = '';
+                if (passwordEl) passwordEl.value = '';
                 
                 document.getElementById('checkoutDetails').style.display = 'block';
             }
@@ -1445,16 +1447,28 @@ document.getElementById('checkoutShipmentSelect')?.addEventListener('change', as
 async function confirmCheckout() {
     const shipmentId = document.getElementById('checkoutShipmentId').textContent;
     const user = api.getCurrentUser();
+    const comment = document.getElementById('checkoutComment')?.value?.trim() || '';
+    const password = document.getElementById('checkoutPassword')?.value || '';
+    if (!comment) {
+        showToast('Please add a delivery comment before checkout.', 'warning');
+        return;
+    }
+    if (!password) {
+        showToast('Please enter your password to confirm checkout.', 'warning');
+        return;
+    }
     
     try {
-        const response = await api.post(`/driver/shipments/${shipmentId}/checkout?driverId=${user.userId}`);
+        const response = await api.post(`/driver/shipments/${shipmentId}/checkout?driverId=${user.userId}`, {
+            comment,
+            password
+        });
         
         if (responseSucceeded(response)) {
             showToast('Shipment checked out successfully!', 'success');
-            document.getElementById('checkoutShipmentSelect').value = '';
-            document.getElementById('checkoutDetails').style.display = 'none';
-            loadDashboardStats();
-            loadRecentShipments();
+            setTimeout(() => {
+                window.location.reload();
+            }, 800);
         }
     } catch (error) {
         showToast(error.message, 'error');
