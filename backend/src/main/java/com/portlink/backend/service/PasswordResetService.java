@@ -7,11 +7,10 @@ import com.portlink.backend.model.User;
 import com.portlink.backend.repository.AdminRepository;
 import com.portlink.backend.repository.DriverRepository;
 import com.portlink.backend.repository.UserRepository;
+import com.portlink.backend.service.email.EmailSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -24,7 +23,7 @@ import java.util.UUID;
 @Slf4j
 public class PasswordResetService {
 
-    private final JavaMailSender mailSender;
+    private final EmailSender emailSender;
     private final UserRepository userRepository;
     private final DriverRepository driverRepository;
     private final AdminRepository adminRepository;
@@ -78,18 +77,11 @@ public class PasswordResetService {
                 "If you did not request this, please ignore this email.\n\n" +
                 "Best regards,\nPortLink Team";
 
-        SimpleMailMessage message = new SimpleMailMessage();
-        if (senderEmail != null && !senderEmail.isBlank()) {
-            message.setFrom(senderEmail);
-        } else {
-            log.warn("Password reset email sender is not configured (spring.mail.username is blank).");
-        }
-        message.setTo(email);
-        message.setSubject(subject);
-        message.setText(body);
-
         try {
-            mailSender.send(message);
+            if (senderEmail == null || senderEmail.isBlank()) {
+                log.warn("Password reset email sender is not configured (spring.mail.username is blank).");
+            }
+            emailSender.send(email, subject, body, "");
             return true;
         } catch (Exception e) {
             log.error("Failed to send password reset email to {}", email, e);

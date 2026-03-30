@@ -5,10 +5,8 @@ import com.portlink.backend.model.FailedEmailNotification;
 import com.portlink.backend.repository.FailedEmailNotificationRepository;
 import com.portlink.backend.repository.ContactMessageRepository;
 import com.portlink.backend.model.ContactMessage;
+import com.portlink.backend.service.email.EmailSender;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -19,11 +17,8 @@ import java.util.List;
 public class FailedEmailNotificationService {
 
     private final FailedEmailNotificationRepository repository;
-    private final JavaMailSender mailSender;
+    private final EmailSender emailSender;
     private final ContactMessageRepository contactMessageRepository;
-
-    @Value("${spring.mail.username:}")
-    private String senderEmail;
 
     public FailedEmailNotification queueFailedNotification(String channel,
                                                            String toEmail,
@@ -108,17 +103,11 @@ public class FailedEmailNotificationService {
         item.setUpdatedAt(TimeUtil.now());
 
         try {
-            SimpleMailMessage mail = new SimpleMailMessage();
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                mail.setFrom(senderEmail.trim());
-            }
             if (item.getReplyToEmail() != null && !item.getReplyToEmail().isBlank() && !"-".equals(item.getReplyToEmail())) {
-                mail.setReplyTo(item.getReplyToEmail().trim());
+                emailSender.send(item.getToEmail(), item.getSubject(), item.getBody(), item.getReplyToEmail().trim());
+            } else {
+                emailSender.send(item.getToEmail(), item.getSubject(), item.getBody(), "");
             }
-            mail.setTo(item.getToEmail());
-            mail.setSubject(item.getSubject());
-            mail.setText(item.getBody());
-            mailSender.send(mail);
 
             item.setStatus(EmailNotificationStatus.SENT);
             item.setSentAt(TimeUtil.now());

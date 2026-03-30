@@ -4,21 +4,16 @@ import com.portlink.backend.model.Driver;
 import com.portlink.backend.model.Shipment;
 import com.portlink.backend.model.Truck;
 import com.portlink.backend.model.User;
+import com.portlink.backend.service.email.EmailSender;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class AssignmentEmailService {
 
-    private final JavaMailSender mailSender;
+    private final EmailSender emailSender;
     private final FailedEmailNotificationService failedEmailNotificationService;
-
-    @Value("${spring.mail.username:}")
-    private String senderEmail;
 
     public void sendDriverAssignmentEmail(Driver driver, Shipment shipment, Truck truck, User customer) {
         if (driver == null || shipment == null || truck == null) {
@@ -43,14 +38,7 @@ public class AssignmentEmailService {
                         + "PortLink System";
 
         try {
-            SimpleMailMessage mail = new SimpleMailMessage();
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                mail.setFrom(senderEmail);
-            }
-            mail.setTo(driver.getEmail().trim());
-            mail.setSubject(subject);
-            mail.setText(body);
-            mailSender.send(mail);
+            emailSender.send(driver.getEmail().trim(), subject, body, "");
         } catch (Exception ex) {
             failedEmailNotificationService.queueFailedNotification(
                     "ASSIGNMENT_DRIVER",
@@ -87,14 +75,7 @@ public class AssignmentEmailService {
                         + "PortLink System";
 
         try {
-            SimpleMailMessage mail = new SimpleMailMessage();
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                mail.setFrom(senderEmail);
-            }
-            mail.setTo(customer.getEmail().trim());
-            mail.setSubject(subject);
-            mail.setText(body);
-            mailSender.send(mail);
+            emailSender.send(customer.getEmail().trim(), subject, body, "");
         } catch (Exception ex) {
             failedEmailNotificationService.queueFailedNotification(
                     "ASSIGNMENT_CUSTOMER",

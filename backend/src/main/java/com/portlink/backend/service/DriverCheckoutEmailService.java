@@ -5,21 +5,17 @@ import com.portlink.backend.model.Payment;
 import com.portlink.backend.model.PaymentStatus;
 import com.portlink.backend.model.Shipment;
 import com.portlink.backend.model.User;
+import com.portlink.backend.service.email.EmailSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class DriverCheckoutEmailService {
 
-    private final JavaMailSender mailSender;
+    private final EmailSender emailSender;
     private final FailedEmailNotificationService failedEmailNotificationService;
-
-    @Value("${spring.mail.username:}")
-    private String senderEmail;
 
     @Value("${contact.receiver.email:portlink.bonny@gmail.com}")
     private String receiverEmail;
@@ -74,18 +70,9 @@ public class DriverCheckoutEmailService {
             return;
         }
 
-        SimpleMailMessage mail = new SimpleMailMessage();
-        // Always use authenticated SMTP sender as From to avoid Gmail rejection.
-        if (senderEmail != null && !senderEmail.isBlank()) {
-            mail.setFrom(senderEmail);
-        }
-        if (driver != null && driver.getEmail() != null && !driver.getEmail().isBlank()) {
-            mail.setReplyTo(driver.getEmail().trim());
-        }
-        mail.setTo(receiverEmail.trim());
-        mail.setSubject("RE: Shipment delivered");
-        mail.setText(buildSystemEmailBody(driver, customer, shipment, payment));
-        mailSender.send(mail);
+        String replyTo = driver != null && driver.getEmail() != null ? driver.getEmail().trim() : "";
+        emailSender.send(receiverEmail.trim(), "RE: Shipment delivered",
+                buildSystemEmailBody(driver, customer, shipment, payment), replyTo);
     }
 
     private void sendCustomerNotification(Driver driver, User customer, Shipment shipment, Payment payment) {
@@ -93,14 +80,8 @@ public class DriverCheckoutEmailService {
             return;
         }
 
-        SimpleMailMessage mail = new SimpleMailMessage();
-        if (senderEmail != null && !senderEmail.isBlank()) {
-            mail.setFrom(senderEmail);
-        }
-        mail.setTo(customer.getEmail().trim());
-        mail.setSubject("shipment delivered succesfully");
-        mail.setText(buildCustomerEmailBody(driver, customer, shipment, payment));
-        mailSender.send(mail);
+        emailSender.send(customer.getEmail().trim(), "shipment delivered succesfully",
+                buildCustomerEmailBody(driver, customer, shipment, payment), "");
     }
 
     private String buildSystemEmailBody(Driver driver, User customer, Shipment shipment, Payment payment) {

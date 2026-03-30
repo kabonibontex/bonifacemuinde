@@ -1,24 +1,20 @@
 package com.portlink.backend.service;
 
 import com.portlink.backend.model.ContactMessage;
+import com.portlink.backend.service.email.EmailSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class ContactEmailService {
 
-    private final JavaMailSender mailSender;
+    private final EmailSender emailSender;
     private final FailedEmailNotificationService failedEmailNotificationService;
 
     @Value("${contact.receiver.email:portlink.bonny@gmail.com}")
     private String receiverEmail;
-
-    @Value("${spring.mail.username:}")
-    private String senderEmail;
 
     public boolean sendNewContactNotification(ContactMessage contactMessage) {
         String subject = "New Contact Message - " + safe(contactMessage != null ? contactMessage.getMessageId() : "");
@@ -45,18 +41,9 @@ public class ContactEmailService {
             return false;
         }
 
-        SimpleMailMessage message = new SimpleMailMessage();
         try {
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                message.setFrom(senderEmail);
-            }
-            if (contactMessage.getEmail() != null && !contactMessage.getEmail().isBlank()) {
-                message.setReplyTo(contactMessage.getEmail().trim());
-            }
-            message.setTo(receiverEmail);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
+            String replyTo = contactMessage.getEmail() != null ? contactMessage.getEmail().trim() : "";
+            emailSender.send(receiverEmail, subject, body, replyTo);
             return true;
         } catch (Exception ex) {
             failedEmailNotificationService.queueFailedNotification(
@@ -99,15 +86,8 @@ public class ContactEmailService {
             return false;
         }
 
-        SimpleMailMessage message = new SimpleMailMessage();
         try {
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                message.setFrom(senderEmail);
-            }
-            message.setTo(contactMessage.getEmail());
-            message.setSubject(resolvedSubject);
-            message.setText(resolvedBody);
-            mailSender.send(message);
+            emailSender.send(contactMessage.getEmail(), resolvedSubject, resolvedBody, "");
             return true;
         } catch (Exception ex) {
             failedEmailNotificationService.queueFailedNotification(
