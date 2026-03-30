@@ -2,6 +2,7 @@ package com.portlink.backend.controller;
 
 import com.portlink.backend.dto.ApiResponse;
 import com.portlink.backend.dto.DriverPaymentHistoryResponse;
+import com.portlink.backend.dto.DriverCheckoutRequest;
 import com.portlink.backend.model.Driver;
 import com.portlink.backend.model.Payment;
 import com.portlink.backend.model.Shipment;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -76,6 +78,7 @@ public class DriverController {
         List<Shipment> shipments = shipmentService.getDriverShipments(driverId).stream()
                 .filter(s -> s.getStatus() == ShipmentStatus.DELIVERED)
                 .filter(s -> s.getUpdatedAt() != null && !s.getUpdatedAt().isBefore(startOfDay))
+                .filter(s -> s.getCheckedOutAt() == null)
                 .sorted((a, b) -> b.getUpdatedAt().compareTo(a.getUpdatedAt()))
                 .toList();
         return ResponseEntity.ok(ApiResponse.success("Today's delivered shipments retrieved", shipments));
@@ -83,14 +86,41 @@ public class DriverController {
     
     @PostMapping("/shipments/{shipmentId}/checkout")
     public ResponseEntity<?> checkoutShipment(@PathVariable String shipmentId,
-                                             @RequestParam String driverId) {
+                                             @RequestParam String driverId,
+                                             @RequestBody DriverCheckoutRequest request) {
         Shipment shipment = shipmentService.getShipmentDetails(shipmentId);
         if (shipment == null) {
             return ResponseEntity.notFound().build();
         }
+        Driver driver = driverRepository.findByDriverId(driverId).orElse(null);
+        if (driver == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Driver not found"
+            ));
+        }
         if (shipment.getStatus() != ShipmentStatus.DELIVERED) {
             return ResponseEntity.badRequest().body(Map.of(
                     "message", "Checkout is allowed only when shipment status is DELIVERED"
+            ));
+        }
+        if (shipment.getCheckedOutAt() != null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Checkout already completed for this shipment"
+            ));
+        }
+        if (request == null || request.getPassword() == null || request.getPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Driver password is required to checkout"
+            ));
+        }
+        if (!passwordEncoder.matches(request.getPassword(), driver.getPassword())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Invalid driver password"
+            ));
+        }
+        if (request.getComment() == null || request.getComment().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Driver comment is required to checkout"
             ));
         }
         LocalDateTime startOfDay = TimeUtil.today().atStartOfDay();
@@ -100,8 +130,12 @@ public class DriverController {
             ));
         }
 
+        shipment.setCheckedOutAt(TimeUtil.now());
+        shipment.setUpdatedAt(TimeUtil.now());
+        shipment.setCheckoutComment(request.getComment().trim());
+        shipment = shipmentRepository.save(shipment);
+
         try {
-            Driver driver = driverRepository.findByDriverId(driverId).orElse(null);
             User customer = null;
             if (shipment.getCustomerId() != null && !shipment.getCustomerId().isBlank()) {
                 customer = userRepository.findByUserId(shipment.getCustomerId()).orElse(null);
@@ -109,7 +143,7 @@ public class DriverController {
             Payment payment = paymentRepository.findByShipmentIdOrderByPaymentDateDesc(shipmentId).stream()
                     .findFirst()
                     .orElse(null);
-            driverCheckoutEmailService.sendCheckoutNotifications(driver, customer, shipment, payment);
+            driverCheckoutEmailService.sendCheckoutNotifications(driver, customer, shipment, payment, request.getComment().trim());
         } catch (Exception ex) {
             // Do not block checkout if email fails, but keep a server-side hint for troubleshooting.
             System.err.println("Checkout email notification failed for shipment " + shipmentId + ": " + ex.getMessage());

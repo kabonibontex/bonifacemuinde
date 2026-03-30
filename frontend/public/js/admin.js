@@ -2361,6 +2361,8 @@ function getReportRange(data) {
 
 function getShipmentDateForReport(shipment) {
     const candidates = [
+        shipment?.deliveredAt,
+        shipment?.actualArrival,
         shipment?.createdAt,
         shipment?.assignedAt,
         shipment?.updatedAt,
@@ -2457,7 +2459,7 @@ function renderReportShipmentsTable(data) {
     const shipments = filterShipmentsByReportRange(getReportShipments(data), data);
 
     if (!Array.isArray(shipments) || shipments.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" class="text-center">No shipments found for this report.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" class="text-center">No shipments found for this report.</td></tr>';
         return;
     }
 
@@ -2474,6 +2476,7 @@ function renderReportShipmentsTable(data) {
             <td>${normalizeReportCell(shipment.driverName || shipment.driver)}</td>
             <td>${normalizeReportCell(shipment.truckPlateNumber || shipment.plateNumber || shipment.truckPlate)}</td>
             <td>${normalizeReportCell(resolveReportAmount(shipment))}</td>
+            <td>${normalizeReportCell(formatReportDate(shipment.deliveredAt || shipment.actualArrival))}</td>
             <td>${normalizeReportCell(formatReportDate(shipment.createdAt || shipment.assignedAt || shipment.updatedAt || shipment.date))}</td>
         </tr>
     `).join('');
@@ -2505,10 +2508,11 @@ function buildReportReceiptDocument(data) {
                 <td>${safe(normalizeReportCell(shipment.driverName || shipment.driver))}</td>
                 <td>${safe(normalizeReportCell(shipment.truckPlateNumber || shipment.plateNumber || shipment.truckPlate))}</td>
                 <td>${safe(normalizeReportCell(resolveReportAmount(shipment)))}</td>
+                <td>${safe(normalizeReportCell(formatReportDate(shipment.deliveredAt || shipment.actualArrival)))}</td>
                 <td>${safe(normalizeReportCell(formatReportDate(shipment.createdAt || shipment.assignedAt || shipment.updatedAt || shipment.date)))}</td>
             </tr>
         `).join('')
-        : `<tr><td colspan="12">No shipments found for this report.</td></tr>`;
+        : `<tr><td colspan="13">No shipments found for this report.</td></tr>`;
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -2574,6 +2578,7 @@ function buildReportReceiptDocument(data) {
           <th>Driver</th>
           <th>Truck</th>
           <th>Amount</th>
+          <th>Delivered At</th>
           <th>Date</th>
         </tr>
       </thead>

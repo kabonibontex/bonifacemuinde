@@ -53,15 +53,21 @@ public class PublicController {
                 .filter(t -> t.getStatus() == com.portlink.backend.model.TruckStatus.ASSIGNED)
                 .count();
         
-        long deliveredOnTime = allShipments.stream()
+        long deliveredWithEta = allShipments.stream()
                 .filter(s -> s.getStatus() == ShipmentStatus.DELIVERED && 
                         s.getActualArrival() != null && 
+                        s.getEstimatedArrival() != null)
+                .count();
+
+        long deliveredOnTime = allShipments.stream()
+                .filter(s -> s.getStatus() == ShipmentStatus.DELIVERED &&
+                        s.getActualArrival() != null &&
                         s.getEstimatedArrival() != null &&
                         !s.getActualArrival().isAfter(s.getEstimatedArrival()))
                 .count();
         
-        double onTimeRate = totalShipments > 0 ? 
-                (double) deliveredOnTime / totalShipments * 100 : 0;
+        double onTimeRate = deliveredWithEta > 0 ?
+                (double) deliveredOnTime / deliveredWithEta * 100 : 0;
         
         double totalRevenue = completedPayments.stream()
                 .mapToDouble(Payment::getAmount)

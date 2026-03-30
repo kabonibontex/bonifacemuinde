@@ -20,4 +20,5 @@ public class AdminReportShipmentResponse {
     private String truckPlateNumber;
     private double amount;
     private LocalDateTime createdAt;
+    private LocalDateTime deliveredAt;
 }

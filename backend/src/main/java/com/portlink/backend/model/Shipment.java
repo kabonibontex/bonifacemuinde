@@ -32,4 +32,6 @@ public class Shipment {
     private boolean paymentConfirmed;
     private String unlockCode;
     private LocalDateTime unlockCodeGeneratedAt;
+    private LocalDateTime checkedOutAt;
+    private String checkoutComment;
 }

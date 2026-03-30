@@ -1322,7 +1322,8 @@ public class AdminController {
                             driver != null ? driver.getName() : "-",
                             truck != null ? truck.getPlateNumber() : "-",
                             amount,
-                            shipment.getCreatedAt()
+                            shipment.getCreatedAt(),
+                            shipment.getActualArrival()
                     );
                 })
                 .collect(Collectors.toList());
