@@ -27,6 +27,7 @@ public class Driver {
     private String avatarBase64;
     private String assignedTruckId;
     private DriverStatus status;
+    private Boolean active;
     private double totalEarned;
     private double monthlyPay;
     private double allowance;

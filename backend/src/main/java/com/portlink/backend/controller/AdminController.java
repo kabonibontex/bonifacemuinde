@@ -118,6 +118,7 @@ public class AdminController {
         driver.setPassword(passwordEncoder.encode(driver.getLicenseNumber()));
         driver.setEmail(email);
         driver.setStatus(DriverStatus.AVAILABLE);
+        driver.setActive(true);
         driver.setTotalEarned(0);
         driver.setMonthlyPay(0);
         driver.setAllowance(0);
@@ -514,6 +515,9 @@ public class AdminController {
             } else {
                 driver.setEmail(null);
             }
+        }
+        if (request.getActive() != null) {
+            driver.setActive(request.getActive());
         }
         driverRepository.save(driver);
 
@@ -967,6 +971,7 @@ public class AdminController {
     @GetMapping("/drivers/available")
     public ResponseEntity<?> getAvailableDrivers() {
         List<Driver> drivers = driverRepository.findAll().stream()
+                .filter(d -> d.getActive() == null || d.getActive())
                 .filter(d -> d.getStatus() == DriverStatus.AVAILABLE)
                 .filter(d -> d.getAssignedTruckId() == null || d.getAssignedTruckId().isBlank())
                 .filter(d -> !hasActiveShipmentForDriver(d.getDriverId()))

@@ -69,6 +69,13 @@ public class AuthController {
             ));
         }
 
+        if (!candidate.active) {
+            return ResponseEntity.status(403).body(Map.of(
+                "success", false,
+                "message", "Account is deactivated"
+            ));
+        }
+
         try {
             authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -177,17 +184,23 @@ public class AuthController {
 
     private AuthCandidate resolveAuthCandidate(String username) {
         return userRepository.findByUsername(username)
-                .map(user -> new AuthCandidate(user.getPassword()))
-                .or(() -> driverRepository.findByUsername(username).map(driver -> new AuthCandidate(driver.getPassword())))
-                .or(() -> adminRepository.findByUsername(username).map(admin -> new AuthCandidate(admin.getPassword())))
+                .map(user -> new AuthCandidate(user.getPassword(), user.isActive()))
+                .or(() -> driverRepository.findByUsername(username)
+                        .map(driver -> new AuthCandidate(
+                                driver.getPassword(),
+                                driver.getActive() == null || driver.getActive()
+                        )))
+                .or(() -> adminRepository.findByUsername(username).map(admin -> new AuthCandidate(admin.getPassword(), admin.isActive())))
                 .orElse(null);
     }
 
     private static final class AuthCandidate {
         private final String passwordHash;
+        private final boolean active;
 
-        private AuthCandidate(String passwordHash) {
+        private AuthCandidate(String passwordHash, boolean active) {
             this.passwordHash = passwordHash;
+            this.active = active;
         }
     }
 

@@ -10,5 +10,5 @@ public class AdminDriverUpdateRequest {
     private String phoneNumber;
     private String licenseNumber;
     private String email;
+    private Boolean active;
 }
-

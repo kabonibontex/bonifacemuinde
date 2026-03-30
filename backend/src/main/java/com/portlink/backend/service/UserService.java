@@ -54,10 +54,11 @@ public class UserService implements UserDetailsService {
 				throw new UsernameNotFoundException("Driver credentials not configured for username: " + username);
 			}
 
+			boolean active = driver.getActive() == null || driver.getActive();
 			return new org.springframework.security.core.userdetails.User(
 				driver.getUsername(),
 				driver.getPassword(),
-				true,
+				active,
 				true,
 				true,
 				true,
