@@ -53,7 +53,7 @@ function getApiBaseUrls() {
   }
 
   defaults.push(`${window.location.origin}/api`);
-  defaults.push('https://portlink-update-5z9h.onrender.com');
+  defaults.push('https://portlink-update-5z9h.onrender.com/api');
 
   return [...new Set(defaults.map(normalizeBaseUrl).filter(Boolean))];
 }
@@ -628,7 +628,6 @@ if (document.readyState === 'loading') {
   setupPasswordToggles();
   startPasswordToggleObserver();
 }
-
 
 
 
