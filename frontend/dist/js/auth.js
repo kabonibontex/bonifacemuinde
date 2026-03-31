@@ -75,7 +75,7 @@ async function handleLogin(event) {
             }
 
             localStorage.setItem('token', response.data.token);
-            localStorage.setItem('user', JSON.stringify(response.data));
+            api.storeUser(response.data);
             showToast('Login successful! Redirecting...', 'success');
             
             // Use the role from the backend response
