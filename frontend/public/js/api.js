@@ -1,7 +1,62 @@
 const LAST_WORKING_API_BASE_URL_KEY = 'LAST_WORKING_API_BASE_URL';
+const MAX_AVATAR_BASE64_LENGTH = 150000;
 
 function normalizeBaseUrl(url) {
   return String(url || '').trim().replace(/\/$/, '');
+}
+
+function sanitizeUserForStorage(user) {
+  if (!user || typeof user !== 'object') {
+    return null;
+  }
+
+  const allowedKeys = [
+    'userId',
+    'id',
+    'username',
+    'fullName',
+    'email',
+    'phoneNumber',
+    'role',
+    'avatarBase64'
+  ];
+
+  const safeUser = {};
+  allowedKeys.forEach((key) => {
+    if (user[key] !== undefined && user[key] !== null) {
+      safeUser[key] = user[key];
+    }
+  });
+
+  if (safeUser.avatarBase64 && safeUser.avatarBase64.length > MAX_AVATAR_BASE64_LENGTH) {
+    delete safeUser.avatarBase64;
+  }
+
+  return safeUser;
+}
+
+function storeUserSafely(user) {
+  try {
+    const safeUser = sanitizeUserForStorage(user);
+    if (!safeUser) {
+      localStorage.removeItem('user');
+      return null;
+    }
+    localStorage.setItem('user', JSON.stringify(safeUser));
+    return safeUser;
+  } catch (_) {
+    try {
+      const safeUser = sanitizeUserForStorage(user);
+      if (safeUser && safeUser.avatarBase64) {
+        delete safeUser.avatarBase64;
+        localStorage.setItem('user', JSON.stringify(safeUser));
+        return safeUser;
+      }
+    } catch (_) {
+      // Ignore storage failures.
+    }
+    return null;
+  }
 }
 
 function getStorageItem(key) {
@@ -161,6 +216,10 @@ const api = {
     return user ? JSON.parse(user) : null;
   },
 
+  storeUser(user) {
+    return storeUserSafely(user);
+  },
+
   isAuthenticated() {
     return !!localStorage.getItem('token');
   },
@@ -186,7 +245,7 @@ const authService = {
     const response = await api.post('/auth/login', { username, password, role });
     if (response.success && response.data) {
       localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data));
+      storeUserSafely(response.data);
     }
     return response;
   },
@@ -330,8 +389,7 @@ function updateStoredUser(patch) {
       return null;
     }
     const updated = { ...user, ...patch };
-    localStorage.setItem('user', JSON.stringify(updated));
-    return updated;
+    return storeUserSafely(updated);
   } catch (error) {
     return null;
   }
@@ -628,6 +686,5 @@ if (document.readyState === 'loading') {
   setupPasswordToggles();
   startPasswordToggleObserver();
 }
-
 
 
